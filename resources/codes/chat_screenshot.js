@@ -760,7 +760,7 @@
     };
   }
 
-  /** 好感故事框 item（参考原版：浅粉卡片 + 深灰标签 + 粉色按钮 + 绿色播放箭头） */
+  /** 好感故事框 item（参考原版：浅粉卡片 + 深灰标签 + 粉色按钮；已移除早期的绿色播放箭头） */
   function measureStory(ctx, item, cfg, role, texts) {
     var panelWidth = Math.min(
       Math.round(cfg.width * cfg.storyMaxRatio),
@@ -829,7 +829,8 @@
   /**
    * 测量单个 item，返回待绘制的节点；无法识别返回 null
    */
-  function measureItem(ctx, item, cfg, imageMap, role, texts, maxBubbleWidth, bodyLeft, right) {    var type = item.type == null ? '' : String(item.type).toLowerCase();
+  function measureItem(ctx, item, cfg, imageMap, role, texts, maxBubbleWidth, bodyLeft, right) {
+    var type = item.type == null ? '' : String(item.type).toLowerCase();
     if (type === 'image') return measureImage(item, cfg, imageMap, texts);
     if (type === 'emoji') return measureEmoji(item, cfg, imageMap, texts);
     if (type === 'reply') return measureReply(ctx, item, cfg, role, texts, bodyLeft, right);
@@ -843,7 +844,8 @@
    * 计算整张图的布局。
    * @returns {{ nodes: Array, height: number }}
    */
-  function buildLayout(ctx, boxes, cfg, imageMap, texts, student) {    var nodes = [];
+  function buildLayout(ctx, boxes, cfg, imageMap, texts, student) {
+    var nodes = [];
     var cursor = cfg.padding;
     var bodyLeft = cfg.padding + cfg.avatarSize + cfg.avatarGap;
     var right = cfg.width - cfg.padding;
@@ -1380,8 +1382,9 @@
   if (typeof module !== 'undefined' && module && module.exports) {
     module.exports = ChatScreenshot;
   }
-  // 兜底：非浏览器环境也可取到（例如某些测试沙箱）
-  if (global && typeof global === 'object') {
+  // 兜底：非浏览器环境也可取到（例如某些测试沙箱）。
+  // 注意：严格模式下直接读未声明的 global 会抛 ReferenceError，这里用 typeof 守卫。
+  if (typeof global === 'object' && global) {
     global.ChatScreenshot = ChatScreenshot;
   }
 })(typeof window !== 'undefined' ? window : typeof globalThis !== 'undefined' ? globalThis : {});
