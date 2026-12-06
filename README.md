@@ -155,8 +155,7 @@ A：数据存在浏览器本地，请先「导出数据」保存 JSON，换设�
 
 Q：截图里头像或图片是空白？
 A：远程图片没有跨域头时，会先直连、再自动经由图片代理（默认
-   https://images.weserv.nl/）加载；如仍空白，可在 running_datas.json 的
-   screenshot.imageProxy 换成其它带 Access-Control-Allow-Origin 的代理。
+   https://images.weserv.nl/  ）加载。
 
 Q：手机上能用吗？
 A：可以，界面按手机竖屏设计，电脑浏览器也能正常使用。
