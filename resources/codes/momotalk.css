@@ -2277,3 +2277,396 @@ textarea.form-input { resize: vertical; min-height: 70px; line-height: 1.5; }
 .diff-count { font-size: 11px; color: #a58a95; }
 .custom-zip-actions { display: flex; gap: 8px; margin-top: 10px; }
 .custom-zip-actions .box-action-btn { flex: 1; }
+
+
+/* ==================================================================
+ * AI 设置（resources/codes/ai_chat.js 渲染）
+ * 说明：本段只做「新增」，不影响上面任何既有规则。
+ * ================================================================== */
+
+/* ---------- 卡片标题 / 右上角按钮排 ---------- */
+.ai-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+.ai-card-title {
+    font-size: 13px;
+    color: #999;
+    font-weight: 600;
+    flex-shrink: 0;
+}
+.ai-card-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.ai-btn {
+    border: 1px solid #f2d2da;
+    background: #fff7f9;
+    color: #c76a82;
+    font-size: 12px;
+    font-family: inherit;
+    line-height: 1.2;
+    padding: 5px 10px;
+    border-radius: 14px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s, color 0.15s, opacity 0.15s;
+}
+.ai-btn:active { opacity: 0.75; }
+.ai-btn.active {
+    background: var(--momotalk-pink);
+    border-color: var(--momotalk-pink);
+    color: #fff;
+}
+.ai-btn.danger { color: #d85c76; }
+.ai-btn.danger.active { background: #d85c76; border-color: #d85c76; color: #fff; }
+.ai-btn:disabled { opacity: 0.4; cursor: default; }
+
+/* ---------- Key 列表 ---------- */
+.ai-list { border-radius: 10px; }
+.ai-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 2px;
+    border-bottom: 1px solid #f6f6f6;
+    cursor: pointer;
+}
+.ai-row:last-child { border-bottom: none; }
+.ai-row:active { background: #fcf7f8; }
+.ai-row-main { flex: 1; min-width: 0; }
+.ai-row-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+.ai-row-note {
+    font-size: 13px;
+    font-weight: 600;
+    color: #333;
+    max-width: 48%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ai-row-model {
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--momotalk-pink);
+    background: #fff0f3;
+    border-radius: 9px;
+    padding: 1px 7px;
+    max-width: 52%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ai-row-endpoint {
+    font-size: 11px;
+    color: #b8a8ae;
+    margin-top: 3px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ai-row.dragging {
+    opacity: 0.6;
+    background: #fdf3f6;
+    border-radius: 10px;
+}
+.ai-drag-handle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 34px;
+    flex-shrink: 0;
+    color: #cdb9c0;
+    font-size: 13px;
+    letter-spacing: -2px;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+.ai-drag-handle:active { cursor: grabbing; }
+.ai-check {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    accent-color: var(--momotalk-pink);
+    cursor: pointer;
+}
+.ai-row-delete {
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    border: none;
+    border-radius: 50%;
+    background: #fff0f3;
+    color: #d85c76;
+    font-size: 16px;
+    line-height: 1;
+    font-family: inherit;
+    cursor: pointer;
+}
+.ai-row-delete:active { opacity: 0.7; }
+
+.ai-empty {
+    padding: 14px 4px;
+    font-size: 12px;
+    color: #bbb;
+    line-height: 1.8;
+    text-align: center;
+}
+
+/* ---------- 提示 / 隐私备注 / 批量操作条 ---------- */
+.ai-hint {
+    font-size: 11px;
+    color: #b8a8ae;
+    line-height: 1.6;
+    margin-top: 8px;
+}
+.ai-hint.warn { color: #d85c76; }
+.ai-privacy {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed #f4e6ea;
+    font-size: 11px;
+    color: #c0aeb4;
+    line-height: 1.7;
+    text-align: left;
+}
+.ai-select-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 6px;
+    padding-top: 10px;
+    border-top: 1px dashed #f4e6ea;
+}
+.ai-select-all {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: #888;
+    cursor: pointer;
+    flex: 1;
+    min-width: 72px;
+}
+
+/* ---------- AI Chat 设置：滑条 / 数字框 ---------- */
+.ai-field { margin-bottom: 14px; }
+.ai-field:last-child { margin-bottom: 0; }
+.ai-inline-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+}
+.ai-number {
+    width: 88px;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-size: 13px;
+    font-family: inherit;
+    color: #333;
+    text-align: center;
+    outline: none;
+    background: #fff;
+    user-select: text;
+    -webkit-user-select: text;
+}
+.ai-number:focus { border-color: var(--momotalk-pink); }
+.ai-unit { font-size: 11px; color: #aaa; }
+
+/* ---------- Key 编辑弹窗 ---------- */
+.ai-form-label {
+    display: block;
+    font-size: 12px;
+    color: #888;
+    margin: 8px 0 4px;
+}
+.ai-form-label:first-child { margin-top: 0; }
+.ai-grow {
+    flex: 1;
+    min-width: 0;
+    margin-bottom: 0;
+}
+.ai-inline-btn {
+    flex-shrink: 0;
+    border: 1px solid #f2d2da;
+    background: #fff7f9;
+    color: #c76a82;
+    font-size: 12px;
+    font-family: inherit;
+    padding: 8px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.ai-inline-btn:active { opacity: 0.75; }
+.ai-inline-btn:disabled { opacity: 0.5; cursor: default; }
+.ai-model-select {
+    display: none;
+    margin-top: 6px;
+}
+.ai-test-row { justify-content: flex-start; }
+.ai-test-result {
+    margin-top: 8px;
+    min-height: 1px;
+    font-size: 12px;
+    color: #999;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-all;
+    max-height: 120px;
+    overflow-y: auto;
+}
+.ai-test-result.ok { color: #3a9b6a; }
+.ai-test-result.fail { color: #d85c76; }
+.ai-confirm-text {
+    font-size: 13px;
+    color: #666;
+    line-height: 1.8;
+    text-align: left;
+}
+
+/* ==================================================================
+ * 群聊补充样式
+ * ================================================================== */
+
+/* 列表里的「群」徽章 */
+.group-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    padding: 1px 6px;
+    border-radius: 9px;
+    background: var(--momotalk-pink);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.5;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+}
+
+/* 群聊角色上拉列表（由 index.html 动态插入 body，left/bottom 内联定位） */
+.role-popup {
+    position: absolute;
+    z-index: 70;
+    min-width: 120px;
+    max-width: 78vw;
+    max-height: 60vh;
+    overflow-y: auto;
+    padding: 6px;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.16);
+    animation: rolePopupIn 0.16s ease-out;
+}
+.role-popup-item {
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-size: 14px;
+    color: #333;
+    line-height: 1.4;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.role-popup-item:active { background: #fdf3f6; }
+.role-popup-item.active {
+    color: var(--momotalk-pink);
+    font-weight: 600;
+    background: #fff0f3;
+}
+@keyframes rolePopupIn {
+    from { opacity: 0; transform: translateY(6px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* 群聊创建：成员多选列表 */
+.group-pick-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 4px;
+    border-bottom: 1px solid #f6f6f6;
+    cursor: pointer;
+}
+.group-pick-row:last-child { border-bottom: none; }
+.group-pick-row:active { background: #fcf7f8; }
+.group-pick-check {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    accent-color: var(--momotalk-pink);
+    cursor: pointer;
+}
+.group-pick-name {
+    font-size: 13px;
+    color: #333;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ================= AI 发送失败重试面板 ================= */
+.ai-retry-panel {
+    position: fixed;
+    left: 50%;
+    bottom: 96px;
+    transform: translateX(-50%);
+    width: min(340px, calc(100vw - 32px));
+    max-height: 46vh;
+    overflow-y: auto;
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.16);
+    z-index: 380;
+    padding: 10px 12px 6px;
+    font-size: 12.5px;
+    color: #555;
+    -webkit-overflow-scrolling: touch;
+}
+.ai-retry-head {
+    font-size: 12px;
+    font-weight: 600;
+    color: #c76a82;
+    padding: 2px 0 8px;
+}
+.ai-retry-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 0;
+    border-top: 1px solid #f4f4f4;
+}
+.ai-retry-text { flex: 1; min-width: 0; line-height: 1.5; word-break: break-all; }
+.ai-retry-reason { font-size: 11px; color: #aaa; margin-top: 2px; word-break: break-all; }
+.ai-retry-actions { display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
+.ai-retry-btn {
+    border: 1px solid #f0c4cf;
+    background: #fff7f9;
+    color: #c76a82;
+    border-radius: 9px;
+    padding: 4px 10px;
+    font-size: 11.5px;
+    cursor: pointer;
+}
+.ai-retry-btn:active { opacity: 0.7; }
+.ai-retry-btn.danger { border-color: #eee; background: #fff; color: #999; }

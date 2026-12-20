@@ -219,6 +219,9 @@
                 <div class="privacy-note" id="privacy-note"></div>
             </div>
             <div id="more-general" class="more-panel">
+                <!-- AI 相关设置由 resources/codes/ai_chat.js 渲染进这两个容器 -->
+                <div class="about-card" id="ai-key-card"></div>
+                <div class="about-card" id="ai-chat-card"></div>
                 <div class="about-card">
                     <div class="about-section-title" id="general-video-title"></div>
                     <div class="setting-row">
@@ -266,6 +269,10 @@
                                 <span class="custom-id-label" id="custom-id-label"></span>
                                 <span class="custom-id-value" id="custom-student-id"></span>
                             </div>
+                            <label class="ai-toggle-row" for="custom-ai-chat" style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:#666;cursor:pointer;padding:2px 0;">
+                                <input type="checkbox" id="custom-ai-chat">
+                                <span id="custom-ai-chat-label"></span>
+                            </label>
                             <button type="button" class="box-action-btn custom-add-btn" id="custom-add-btn" onclick="addCustomStudent()"></button>
                         </div>
                     </div>
@@ -361,6 +368,7 @@
 
 <script src="./resources/codes/chat_screenshot.js"></script>
 <script src="./resources/codes/zip.js"></script>
+<script src="./resources/codes/ai_chat.js"></script>
 <script>
 'use strict';
 const DATAS_URL = './resources/datas/running_datas.json';
@@ -428,6 +436,10 @@ let settings = { defaultVideoSite: 'channels', animationTime: 1000, autoBackup: 
 
 let currentStudentId = null;
 let currentRole = 'sensei';
+// 群聊：当前「我方」扮演的学生 id（单聊为 null）；群聊条目本身用合成学生 id（见 GROUP_ID_BASE）
+let currentSpeakerId = null;
+// 群聊合成学生 id 段：自定义学生从 900000 起，这里用 800000 段，避免冲突
+const GROUP_ID_BASE = 800000;
 let searchQuery = '';
 let longPressFired = false;
 let pressTimer = null;
@@ -645,6 +657,14 @@ document.addEventListener('error', function (e) {
             once_wrong = true;
             reportedImageErrors.add(curSrc);
 
+            // 已有弹窗（导入结果 / 编辑框等）正在显示时不要抢占：否则远程图片加载失败
+            // 会把用户正在看的弹窗顶掉（acceptance 场景里表现为导入结果被「图片加载失败」覆盖）。
+            const activeModal = document.getElementById('modal-overlay');
+            if (activeModal && activeModal.classList.contains('active')) {
+                showToast(T('imgErrorToast', null, '有图片加载失败（该资源可能不存在）'));
+                return;
+            }
+
             showModal(T('imgErrorTitle', null, '图片加载失败'), `
                 <div style="font-size:14px;color:#d85c76;margin-bottom:12px;font-weight:bold;word-break:break-all;">
                     ${escapeHtml(T('imgErrorRes', null, '错误资源：'))}${escapeHtml(curSrc)}
@@ -771,6 +791,7 @@ function fillStaticTexts() {
     set('custom-student-title', T('customStudentTitle', null, '添加自定义学生'));
     set('custom-id-label', T('customStudentIdLabel', null, '唯一编号：'));
     set('custom-add-btn', T('customStudentAddBtn', null, '＋ 添加学生'));
+    set('custom-ai-chat-label', T('aiChatEnableLabel', null, 'AI Chat（创建后由 AI 扮演学生回复）'));
     const cname = document.getElementById('custom-student-name');
     if (cname) cname.placeholder = T('customStudentNamePlaceholder', null, '学生姓名');
     renderCustomStudentsUI();
@@ -1256,7 +1277,14 @@ function openMoreSection(name) {
     document.getElementById('more-back-btn').classList.add('show');
 
     if (name === 'about') fillAboutInfo();
-    else if (name === 'general') { updateGeneralUI(); updateSettingsUI(); }
+    else if (name === 'general') {
+        updateGeneralUI();
+        updateSettingsUI();
+        // AI 设置由 ai_chat.js 渲染（容器：#ai-key-card / #ai-chat-card）
+        if (window.MomoAI && typeof window.MomoAI.renderSettings === 'function') {
+            try { window.MomoAI.renderSettings(); } catch (e) { console.error('渲染 AI 设置失败：', e); }
+        }
+    }
     else if (name === 'tutorial') loadVideos();
     else if (name === 'students') { updateSettingsUI(); renderCustomStudentsUI(); }
 }
@@ -1493,6 +1521,90 @@ function mergeCustomStudentsIntoLibrary() {
         library.push(entry);
     });
     library.forEach(s => { libraryById[s.id] = s; });
+}
+
+/* ================= 群聊：合成学生与成员 ================= */
+// 群聊在数据层仍是一个「会话」，只是绑定到一个合成学生（id 在 800000 段），
+// 成员列表存在会话条目的 members 里。这样列表、打开聊天、导入导出等既有逻辑不用大改。
+
+function isGroupEntry(entry) {
+    return !!(entry && entry.type === 'group' && Array.isArray(entry.members));
+}
+
+function groupMemberIds(entry) {
+    if (!isGroupEntry(entry)) return [];
+    const out = [];
+    entry.members.forEach(id => {
+        const n = Number(id);
+        if (!Number.isFinite(n) || n <= 0) return;
+        if (out.indexOf(n) >= 0) return;
+        const stu = libraryById[n];
+        if (!stu || stu.group) return;   // 群聊不能嵌套群聊
+        out.push(n);
+    });
+    return out;
+}
+
+function groupMembers(entry) {
+    return groupMemberIds(entry).map(id => libraryById[id]).filter(Boolean);
+}
+
+/** 合成学生对象：让群聊会话能被列表 / 聊天页当作普通「学生」渲染 */
+function groupLibraryItem(entry) {
+    const members = groupMembers(entry);
+    const first = members[0];
+    const name = pickString(entry.name) || T('groupDefaultName', null, '群聊');
+    return {
+        id: Number(entry.studentId),
+        baseId: Number(entry.studentId),
+        skinIndex: -1,
+        displayName: name,
+        shortName: name,
+        avatar: first ? first.avatar : '',
+        introduction: '',
+        familyName: {},
+        givenName: {},
+        skinName: '',
+        gallery: [],
+        searchText: [name].concat(members.map(m => m.displayName)).join(' ').toLowerCase(),
+        group: true,
+        members: members
+    };
+}
+
+function nextGroupStudentId() {
+    let max = GROUP_ID_BASE;
+    const mark = n => {
+        const v = Number(n);
+        if (Number.isFinite(v) && v >= GROUP_ID_BASE && v < 900000 && v > max) max = v;
+    };
+    Object.keys(libraryById).forEach(mark);
+    myStudents.forEach(s => mark(s.studentId));
+    customStudents.forEach(s => mark(s.id));
+    return max + 1;
+}
+
+/** 把群聊会话同步成 library 里的合成学生（删除旧项后重建，保证成员/名称变更即时生效） */
+function syncGroupLibraryItem(entry) {
+    if (!isGroupEntry(entry)) return null;
+    if (!Number.isFinite(Number(entry.studentId)) || Number(entry.studentId) <= 0) {
+        entry.studentId = nextGroupStudentId();
+    }
+    const item = groupLibraryItem(entry);
+    library = library.filter(s => !(s.group && s.id === item.id));
+    library.push(item);
+    libraryById[item.id] = item;
+    return item;
+}
+
+function mergeGroupChatsIntoLibrary() {
+    if (!Array.isArray(library)) return;
+    library = library.filter(s => !s.group);
+    Object.keys(libraryById).forEach(id => {
+        const stu = libraryById[id];
+        if (stu && stu.group) delete libraryById[id];
+    });
+    myStudents.filter(isGroupEntry).forEach(syncGroupLibraryItem);
 }
 
 function nextCustomStudentId() {
@@ -1859,7 +1971,10 @@ function addCustomStudent() {
         return;
     }
     mergeCustomStudentsIntoLibrary();
-    addStudentToMyList(id);
+    // 自定义学生同样遵循「创建会话时勾选 AI Chat 才启用」
+    const customAiBox = document.getElementById('custom-ai-chat');
+    addStudentToMyList(id, !!(customAiBox && customAiBox.checked));
+    if (customAiBox) customAiBox.checked = false;
     if (nameInput) nameInput.value = '';
     resetCustomAvatarPreview();
     clearPendingCustomDiffs();
@@ -2184,6 +2299,7 @@ async function loadLibrary() {
         libraryById = {};
         library.forEach(s => { libraryById[s.id] = s; });
         mergeCustomStudentsIntoLibrary();
+        mergeGroupChatsIntoLibrary();
         libraryReady = true;
         renderContactList();
     } catch (err) {
@@ -2444,6 +2560,7 @@ function contactEntries() {
                 avatar: stu.avatar,
                 introduction: stu.introduction,
                 skinName: stu.skinName,
+                isGroup: isGroupEntry(entry),
                 unread: entry.unread || 0,
                 addedAt: entry.addedAt || 0,
                 note: entry.note || '',
@@ -2453,6 +2570,7 @@ function contactEntries() {
                 pinned: !!entry.pinned,
                 order: Number.isFinite(Number(entry.order)) ? Number(entry.order) : 0,
                 mode: normalizeChatMode(entry.mode),
+                ai: !!entry.ai,
                 lastTime: lastTimeOfEntry({ chatId: entry.id, addedAt: entry.addedAt })
             };
         })
@@ -2510,6 +2628,9 @@ function contactItemHtml(s) {
     const modeHtml = s.mode === 'play'
         ? `<span class="mode-chip" title="${escapeHtml(T('chatModePlay', null, '播放模式'))}">${escapeHtml(T('chatModePlay', null, '播放模式'))}</span>`
         : '';
+    const aiChipHtml = s.ai
+        ? `<span class="mode-chip" title="${escapeHtml(T('aiChatChipTitle', null, 'AI Chat 已启用：学生由 AI 回复'))}">AI</span>`
+        : '';
 
     return `<div class="contact-item${s.pinned ? ' pinned' : ''}${s.mode === 'play' ? ' play-chat' : ''}" data-id="${escapeHtml(s.chatId)}">
         <img class="contact-avatar" src="${escapeHtml(avatar)}"
@@ -2518,6 +2639,8 @@ function contactItemHtml(s) {
         <div class="contact-info">
             <div class="contact-name-row">
                 <div class="contact-name">${escapeHtml(name)}</div>
+                ${s.isGroup ? `<span class="group-badge">${escapeHtml(T('groupBadge', null, '群'))}</span>` : ''}
+                ${aiChipHtml}
                 ${modeHtml}
                 ${pinHtml}
             </div>
@@ -2983,6 +3106,11 @@ function openStudentPicker() {
 
     const html = `
         <div class="picker-wrap">
+            <button type="button" class="small-action-btn group-create-btn" id="group-create-btn" style="width:100%;padding:9px 0;margin-bottom:8px;">${escapeHtml(T('groupCreateBtn', null, '+ 创建群聊'))}</button>
+            <label class="ai-toggle-row" for="picker-ai-chat" style="display:flex;align-items:center;gap:8px;font-size:13px;color:#555;margin:0 0 8px;cursor:pointer;">
+                <input type="checkbox" id="picker-ai-chat">
+                <span>${escapeHtml(T('aiChatEnableLabel', null, 'AI Chat（创建后由 AI 扮演学生回复）'))}</span>
+            </label>
             <input type="text" class="modal-input" id="picker-search"
                    placeholder="${escapeHtml(T('pickerPlaceholder', null, '搜索学生姓名或形态…'))}"
                    autocomplete="off" style="margin-bottom:8px;">
@@ -2995,6 +3123,17 @@ function openStudentPicker() {
     ]);
 
     renderPickerList('');
+
+    // AI Chat 只在「创建会话时勾选」才启用（默认关闭）
+    pickerAIChat = false;
+    const aiBox = document.getElementById('picker-ai-chat');
+    if (aiBox) {
+        aiBox.checked = false;
+        aiBox.addEventListener('change', () => { pickerAIChat = !!aiBox.checked; });
+    }
+
+    const groupBtn = document.getElementById('group-create-btn');
+    if (groupBtn) groupBtn.addEventListener('click', openGroupCreator);
 
     const input = document.getElementById('picker-search');
     input.addEventListener('input', () => renderPickerList(input.value.trim()));
@@ -3011,7 +3150,8 @@ function renderPickerList(query) {
     const addedSet = new Set(myStudents.map(s => s.studentId));
     const q = query.toLowerCase();
 
-    let items = library;
+    // 群聊的合成学生不在「添加学生」列表里出现
+    let items = library.filter(s => !s.group);
     if (q) items = items.filter(s => matchStudent(s, q));
 
     const MAX = 400;
@@ -3041,8 +3181,8 @@ function renderPickerList(query) {
 
     box.querySelectorAll('.picker-item').forEach(el => {
         el.addEventListener('click', () => {
-            // 每次点击都新建一个独立会话（重复角色也可多次添加）
-            addStudentToMyList(Number(el.dataset.id));
+            // 每次点击都新建一个独立会话（重复角色也可多次添加）；是否启用 AI 取决于弹窗里的勾选
+            addStudentToMyList(Number(el.dataset.id), pickerAIChat);
             el.classList.add('added');
             const status = el.querySelector('.picker-status');
             if (status) status.textContent = readdTxt;
@@ -3062,12 +3202,168 @@ function newChatId(studentId) {
     return id;
 }
 
-function addStudentToMyList(studentId) {
+/* ================= 群聊创建 ================= */
+
+let groupPickSelected = new Set();
+let groupPickAIChat = false;       // 创建群聊时是否启用 AI Chat（默认关闭）
+let pickerAIChat = false;          // 添加学生会话时是否启用 AI Chat（默认关闭）
+
+function openGroupCreator() {
+    if (!libraryReady) {
+        showToast(T('notReadyBody', null, '学生资料尚未加载完成。'));
+        return;
+    }
+    groupPickSelected = new Set();
+    groupPickAIChat = false;
+    const html = `
+        <div class="picker-wrap">
+            <input type="text" class="modal-input" id="group-pick-search"
+                   placeholder="${escapeHtml(T('pickerPlaceholder', null, '搜索学生姓名或形态…'))}"
+                   autocomplete="off" style="margin-bottom:8px;">
+            <div class="picker-list" id="group-pick-list"></div>
+            <label class="ai-toggle-row" for="group-pick-ai" style="display:flex;align-items:center;gap:8px;font-size:13px;color:#555;padding-top:8px;cursor:pointer;">
+                <input type="checkbox" id="group-pick-ai">
+                <span>${escapeHtml(T('aiChatEnableLabel', null, 'AI Chat（创建后由 AI 扮演学生回复）'))}</span>
+            </label>
+            <div class="setting-hint" style="padding-top:6px;">${escapeHtml(T('groupPickHint', null, '可多选学生 / 形态；同一角色的不同形态算不同成员'))}</div>
+        </div>`;
+
+    showModal(T('groupPickTitle', null, '创建群聊 · 选择成员'), html, [
+        { text: T('manageCancel', null, '取消'), class: 'cancel', onClick: closeModal },
+        {
+            text: T('groupNext', null, '下一步'), class: 'confirm',
+            onClick: () => {
+                const ids = Array.from(document.querySelectorAll('#group-pick-list .group-pick-check'))
+                    .filter(el => el.checked)
+                    .map(el => Number(el.dataset.id))
+                    .filter(id => Number.isFinite(id) && id > 0);
+                if (!ids.length) {
+                    showToast(T('groupNeedMember', null, '请至少选择一名成员'));
+                    return;
+                }
+                const members = ids.map(id => libraryById[id]).filter(Boolean);
+                closeModal();
+                confirmGroupName(members, groupPickAIChat);
+            }
+        }
+    ]);
+
+    renderGroupPickList('');
+    const aiBox = document.getElementById('group-pick-ai');
+    if (aiBox) {
+        aiBox.checked = false;
+        aiBox.addEventListener('change', () => { groupPickAIChat = !!aiBox.checked; });
+    }
+    const input = document.getElementById('group-pick-search');
+    if (input) input.addEventListener('input', () => renderGroupPickList(input.value.trim()));
+}
+
+function renderGroupPickList(query) {
+    const box = document.getElementById('group-pick-list');
+    if (!box) return;
+    const q = String(query || '').toLowerCase();
+    let items = library.filter(s => !s.group);
+    if (q) items = items.filter(s => matchStudent(s, q));
+    const MAX = 400;
+    const limited = items.slice(0, MAX);
+    if (!limited.length) {
+        box.innerHTML = `<div class="picker-empty">${escapeHtml(T('pickerEmpty', null, '没有匹配的学生形态'))}</div>`;
+        return;
+    }
+    box.innerHTML = limited.map(s => {
+        const avatar = s.avatar || fallbackAvatar(s.displayName);
+        const checked = groupPickSelected.has(Number(s.id)) ? ' checked' : '';
+        return `<label class="group-pick-row" data-id="${s.id}" style="display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid #f6f6f6;cursor:pointer;">
+            <input type="checkbox" class="group-pick-check" data-id="${s.id}"${checked}>
+            <img class="picker-avatar" src="${escapeHtml(avatar)}"
+                 data-fallback="${escapeHtml(fallbackAvatar(s.displayName))}"
+                 referrerpolicy="no-referrer" alt="" loading="lazy">
+            <span class="group-pick-name" style="font-size:13px;color:#333;">${escapeHtml(s.displayName)}</span>
+        </label>`;
+    }).join('') + (items.length > MAX
+        ? `<div class="picker-empty">${escapeHtml(T('pickerMore', { n: items.length - MAX }, '还有 {n} 个形态未显示，请输入关键字搜索'))}</div>`
+        : '');
+
+    box.querySelectorAll('.group-pick-check').forEach(el => {
+        el.addEventListener('change', () => {
+            const id = Number(el.dataset.id);
+            if (!Number.isFinite(id)) return;
+            if (el.checked) groupPickSelected.add(id); else groupPickSelected.delete(id);
+        });
+    });
+}
+
+/** 第 2 步：给群聊起名（默认用成员名字拼接） */
+function confirmGroupName(members, aiEnabled) {
+    if (!members || !members.length) return;
+    const auto = members.slice(0, 3).map(m => m.shortName || m.displayName).join('、')
+        + (members.length > 3 ? '…' : '');
+    const html = `<div>
+        <input type="text" class="modal-input" id="group-name-input" maxlength="20"
+               value="${escapeHtml(auto)}" placeholder="${escapeHtml(T('groupNamePlaceholder', null, '群聊名称'))}" autocomplete="off">
+        <div class="setting-hint">${escapeHtml(T('groupNameHint', null, '最多 20 个字，之后也可以修改'))}</div>
+    </div>`;
+    showModal(T('groupNameTitle', null, '群聊名称'), html, [
+        { text: T('manageCancel', null, '取消'), class: 'cancel', onClick: closeModal },
+        {
+            text: T('groupCreateConfirm', null, '创建'), class: 'confirm',
+            onClick: () => {
+                const input = document.getElementById('group-name-input');
+                const name = (input && input.value ? input.value : auto).trim().slice(0, 20) || auto;
+                closeModal();
+                createGroupChat(members.map(m => m.id), name, aiEnabled);
+            }
+        }
+    ]);
+    setTimeout(() => {
+        const input = document.getElementById('group-name-input');
+        if (input && modalEl.classList.contains('active')) { input.focus(); input.select(); }
+    }, 100);
+}
+
+/** 真正创建群聊：合成学生 + 会话条目 + 空聊天记录（aiEnabled = 创建时勾选 AI Chat） */
+function createGroupChat(memberIds, name, aiEnabled) {
+    const ids = (memberIds || []).map(Number).filter(id => {
+        const stu = libraryById[id];
+        return stu && !stu.group;
+    });
+    if (!ids.length) return null;
+    const sid = nextGroupStudentId();
+    const chatId = newChatId(sid);
+    const entry = {
+        id: chatId,
+        studentId: sid,
+        type: 'group',
+        members: ids,
+        name: String(name || '').trim().slice(0, 20) || T('groupDefaultName', null, '群聊'),
+        unread: 0,
+        addedAt: now(),
+        note: '',
+        tags: [],
+        groupId: '',
+        pinned: false,
+        order: minChatOrder() - 1,
+        mode: 'edit',
+        speakerId: ids[0]
+    };
+    if (aiEnabled) entry.ai = true;
+    myStudents.push(entry);
+    if (!Array.isArray(chats[chatId])) chats[chatId] = [];
+    syncGroupLibraryItem(entry);
+    saveMyStudents();
+    saveChats();
+    renderContactList();
+    if (!libraryById[sid]) return null;
+    openChat(chatId);
+    return chatId;
+}
+
+function addStudentToMyList(studentId, aiEnabled) {
     const stuId = Number(studentId);
     if (!libraryById[stuId]) return null;
     const chatId = newChatId(stuId);
     // 新会话排在最前面（手动排序的最小 order - 1）
-    myStudents.push({
+    const entry = {
         id: chatId,
         studentId: stuId,
         unread: 0,
@@ -3078,7 +3374,9 @@ function addStudentToMyList(studentId) {
         pinned: false,
         order: minChatOrder() - 1,
         mode: 'edit'
-    });
+    };
+    if (aiEnabled) entry.ai = true;   // AI Chat 仅在创建时勾选才启用
+    myStudents.push(entry);
     if (!Array.isArray(chats[chatId])) chats[chatId] = [];
     saveMyStudents();
     saveChats();
@@ -3133,8 +3431,13 @@ function storyButtonText() {
     return T('storyDefaultBtn', { name: stu ? stu.displayName : '' }, '进入{name}的好感故事');
 }
 
-function emptyBox(role) {
-    return { id: uid('b'), role: role === 'student' ? 'student' : 'sensei', time: now(), items: [] };
+function emptyBox(role, sid) {
+    const box = { id: uid('b'), role: role === 'student' ? 'student' : 'sensei', time: now(), items: [] };
+    if (box.role === 'student') {
+        const n = Number(sid);
+        if (Number.isFinite(n) && n > 0) box.sid = n;   // 群聊里的发言人
+    }
+    return box;
 }
 
 function itemSignature(it) {
@@ -3194,12 +3497,18 @@ function normalizeBox(raw, fallbackTime) {
     if (!items.length) return null;
     let t = Number(raw.time);
     if (!Number.isFinite(t) || t <= 0) t = fallbackTime || now();
-    return {
+    const box = {
         id: (typeof raw.id === 'string' && raw.id) ? raw.id : uid('b'),
         role: role,
         time: t,
         items: items
     };
+    // 群聊发言人：只有学生盒子需要，单聊盒子不带 sid
+    if (role === 'student') {
+        const sid = Number(raw.sid);
+        if (Number.isFinite(sid) && sid > 0) box.sid = sid;
+    }
+    return box;
 }
 
 // 旧版扁平消息数组 → 信息盒子（连续同角色合并）
@@ -3377,9 +3686,18 @@ function openChat(chatId) {
 
     stopPlayback(true);
     closeMorePanel();
+    closeRolePicker();
+    setAITyping(false);
 
     currentStudentId = actualChatId;
     currentRole = 'sensei';
+    if (isGroupEntry(entry)) {
+        const ids = groupMemberIds(entry);
+        const saved = Number(entry.speakerId);
+        currentSpeakerId = (ids.indexOf(saved) >= 0) ? saved : (ids[0] || null);
+    } else {
+        currentSpeakerId = null;
+    }
     updateRoleUI();
 
     const headerAvatar = document.getElementById('chat-header-avatar');
@@ -3421,6 +3739,8 @@ function closeChat() {
 
     stopPlayback(true);
     closeMorePanel();
+    closeRolePicker();
+    setAITyping(false);
     resetPlayButton();
 
     const page = document.getElementById('chat-page');
@@ -3445,8 +3765,14 @@ function scrollChatToBottom(container) {
 }
 
 function boxHtml(box) {
-    const stu = currentStudent();
+    const chatStu = currentStudent();
     const isSensei = box.role === 'sensei';
+    // 群聊：每条学生消息按自己的 sid 显示头像和名字；单聊沿用会话绑定的学生
+    let stu = chatStu;
+    if (!isSensei && box.sid) {
+        const speaker = libraryById[Number(box.sid)];
+        if (speaker) stu = speaker;
+    }
     const studentName = stu ? stu.displayName : '';
     const avatar = stu ? (stu.avatar || fallbackAvatar(stu.displayName)) : fallbackAvatar('?');
     const avatarFallback = stu ? fallbackAvatar(stu.displayName) : fallbackAvatar('?');
@@ -3554,8 +3880,108 @@ function bindImageAutoScroll(container) {
 
 /* ================= 身份切换 ================= */
 
+/** 当前会话条目 */
+function currentEntry() {
+    return currentStudentId ? (myStudents.find(s => s.id === currentStudentId) || null) : null;
+}
+
+function isCurrentGroupChat() {
+    return isGroupEntry(currentEntry());
+}
+
+function currentGroupMembers() {
+    return groupMembers(currentEntry());
+}
+
+/** 群聊当前扮演的学生对象（单聊返回主学生） */
+function currentSpeakerStudent() {
+    if (!isCurrentGroupChat()) return currentStudent();
+    const stu = currentSpeakerId ? libraryById[Number(currentSpeakerId)] : null;
+    return stu || currentStudent();
+}
+
+/** 发送学生消息时该写入的 sid：只有群聊的学生身份才需要 */
+function currentSpeakerStudentId() {
+    if (!isCurrentGroupChat()) return null;
+    if (currentRole !== 'student') return null;
+    const n = Number(currentSpeakerId);
+    return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/** 信息盒子的发言人名字（老师 / 群成员 / 会话学生） */
+function boxSpeakerName(box) {
+    if (!box) return '';
+    if (box.role === 'sensei') return T('roleSensei', null, '老师');
+    const speaker = box.sid ? libraryById[Number(box.sid)] : null;
+    if (speaker) return speaker.shortName || speaker.displayName;
+    const stu = currentStudent();
+    return stu ? (stu.shortName || stu.displayName) : T('roleStudent', null, '学生');
+}
+
+function closeRolePicker() {
+    document.querySelectorAll('.role-popup').forEach(el => el.remove());
+    document.removeEventListener('pointerdown', onRolePickerOutside, true);
+}
+
+function onRolePickerOutside(e) {
+    if (e.target && e.target.closest && e.target.closest('.role-popup')) return;
+    if (e.target && e.target.closest && e.target.closest('#role-switch')) return;
+    closeRolePicker();
+}
+
+/** 群聊：左下角角色按钮改为上拉列表（老师 + 全部成员） */
+function openRolePicker() {
+    if (playback) return;
+    const entry = currentEntry();
+    if (!isGroupEntry(entry)) return;
+    closeRolePicker();
+    const members = currentGroupMembers();
+    const items = [
+        `<div class="role-popup-item${currentRole === 'sensei' ? ' active' : ''}" data-role="sensei">${escapeHtml(T('roleSensei', null, '老师'))}</div>`
+    ].concat(members.map(m => {
+        const active = currentRole === 'student' && Number(currentSpeakerId) === Number(m.id);
+        return `<div class="role-popup-item${active ? ' active' : ''}" data-sid="${escapeHtml(m.id)}">${escapeHtml(m.displayName)}</div>`;
+    })).join('');
+
+    const pop = document.createElement('div');
+    pop.className = 'role-popup';
+    pop.innerHTML = items;
+    document.body.appendChild(pop);
+
+    // 贴在角色按钮上方
+    const btn = document.getElementById('role-switch');
+    if (btn) {
+        const r = btn.getBoundingClientRect();
+        pop.style.left = Math.max(8, Math.min(r.left, window.innerWidth - pop.offsetWidth - 8)) + 'px';
+        pop.style.bottom = Math.max(8, window.innerHeight - r.top + 8) + 'px';
+    }
+
+    pop.querySelectorAll('.role-popup-item').forEach(el => {
+        el.addEventListener('click', () => {
+            if (el.dataset.sid) {
+                currentRole = 'student';
+                currentSpeakerId = Number(el.dataset.sid);
+                if (entry) { entry.speakerId = currentSpeakerId; saveMyStudents(); }
+            } else {
+                currentRole = 'sensei';
+            }
+            closeRolePicker();
+            updateRoleUI();
+        });
+    });
+    setTimeout(() => {
+        if (document.querySelector('.role-popup')) {
+            document.addEventListener('pointerdown', onRolePickerOutside, true);
+        }
+    }, 0);
+}
+
 function toggleRole() {
     if (playback) return;
+    if (isCurrentGroupChat()) {
+        openRolePicker();
+        return;
+    }
     currentRole = currentRole === 'sensei' ? 'student' : 'sensei';
     updateRoleUI();
 }
@@ -3570,7 +3996,9 @@ function updateRoleUI() {
         txt.textContent = T('roleSensei', null, '老师');
     } else {
         sw.classList.add('student');
-        txt.textContent = T('roleStudent', null, '学生');
+        // 群聊：显示当前扮演的成员名字，方便确认「我」是谁
+        const speaker = isCurrentGroupChat() ? (currentSpeakerId ? libraryById[Number(currentSpeakerId)] : null) : null;
+        txt.textContent = speaker ? (speaker.shortName || speaker.displayName) : T('roleStudent', null, '学生');
     }
     refreshMoreTilesForRole();
 }
@@ -3634,12 +4062,13 @@ function commitSendText(text, append) {
         box.items.push(newItem('text', { text: text }));
         box.time = now();
     } else {
-        const box = emptyBox(currentRole);
+        const box = emptyBox(currentRole, currentSpeakerStudentId());
         box.items.push(newItem('text', { text: text }));
         boxes.push(box);
     }
     saveChats();
     renderChat();
+    triggerAIReply();
 }
 
 function sendMessage(mode) {
@@ -3660,14 +4089,21 @@ function sendMessage(mode) {
             notifyAppendBlocked(lastItem.type);
             return;
         }
-        if (last.role !== currentRole) {
-            const stu = currentStudent();
-            const lastLabel = last.role === 'sensei'
-                ? T('roleSensei', null, '老师')
-                : (stu ? stu.shortName : T('roleStudent', null, '学生'));
+        // 群聊里同为学生但发言人不同，也算发送者不一致
+        const speakerMismatch = last.role !== currentRole || (
+            currentRole === 'student' &&
+            isCurrentGroupChat() &&
+            currentSpeakerStudentId() &&
+            Number(last.sid) !== Number(currentSpeakerStudentId())
+        );
+        if (speakerMismatch) {
+            const lastLabel = boxSpeakerName(last);
             const curLabel = currentRole === 'sensei'
                 ? T('roleSensei', null, '老师')
-                : (stu ? stu.shortName : T('roleStudent', null, '学生'));
+                : (function () {
+                    const sp = currentSpeakerStudent();
+                    return sp ? (sp.shortName || sp.displayName) : T('roleStudent', null, '学生');
+                })();
             showModal(T('appendMismatchTitle', null, '发送者不一致'),
                 `<div style="font-size:13px;color:#666;line-height:1.8;text-align:left;">
                     ${escapeHtml(T('appendMismatchBody', { last: lastLabel, cur: curLabel },
@@ -3687,6 +4123,12 @@ function sendMessage(mode) {
                         onClick: () => {
                             closeModal();
                             last.role = currentRole;
+                            if (currentRole === 'student') {
+                                const sid = currentSpeakerStudentId();
+                                if (sid) last.sid = sid; else delete last.sid;
+                            } else {
+                                delete last.sid;
+                            }
                             input.value = '';
                             input.style.height = 'auto';
                             commitSendText(text, true);
@@ -4052,14 +4494,71 @@ function openNarrationEditor(type, boxId, itemId) {
 
 /* ================= 表情差分（仅学生身份可发送，图片来自 students.json 的 gallery） ================= */
 
+/* ===== 按「学生形态」过滤差分：gallery 是整位学生共享的，图片路径里带形态目录 ===== */
+
+/** 把 URL 拆成已解码的路径段，用来识别 /泳装/、/original/ 这类形态目录 */
+function diffPathSegments(url) {
+    try {
+        return decodeURIComponent(String(url)).split(/[\\/?#]/);
+    } catch (e) {
+        return String(url).split(/[\\/?#]/);
+    }
+}
+
+/** 该学生的全部形态名（含自身形态；主形态为空串） */
+function skinNamesOf(stu) {
+    if (!stu) return [];
+    const names = new Set();
+    if (stu.skinName) names.add(stu.skinName);
+    library.forEach(s => {
+        if (s.group) return;
+        if (Number(s.baseId) === Number(stu.baseId) && s.skinName) names.add(s.skinName);
+    });
+    return Array.from(names);
+}
+
+function imageMatchesSkin(url, skinName) {
+    if (!skinName) return false;
+    const segs = diffPathSegments(url);
+    return segs.some(seg => {
+        if (!seg) return false;
+        return seg === skinName || seg.indexOf(skinName) >= 0;
+    });
+}
+
+/**
+ * 当前形态可用的差分图集：
+ * - 自定义学生：只有一组编号差分，原样返回；
+ * - 指定形态（如「泳装」）：只保留路径里带该形态目录的图片；
+ * - 主形态：排除属于其它形态目录的图片（保留 original / 学生名 等目录）；
+ * - 过滤后为空则回退原始数据，避免数据不规整时整个功能不可用。
+ */
+function galleryForStudentForm(stu) {
+    const all = (stu && Array.isArray(stu.gallery)) ? stu.gallery : [];
+    if (!all.length || stu.custom) return all;
+    const names = skinNamesOf(stu);
+    if (!names.length) return all;
+    const keep = (g, imgs) => ({ title: g.title, images: imgs });
+    let filtered;
+    if (stu.skinName) {
+        filtered = all.map(g => keep(g, (g.images || []).filter(u => imageMatchesSkin(u, stu.skinName))))
+            .filter(g => g.images.length);
+    } else {
+        filtered = all.map(g => keep(g, (g.images || []).filter(u => !names.some(n => imageMatchesSkin(u, n)))))
+            .filter(g => g.images.length);
+    }
+    return filtered.length ? filtered : all;
+}
+
 function openDiffPicker() {
     if (!currentStudentId) return;
     if (currentRole !== 'student') {
         showToast(T('onlyStudentDiff', null, '「表情差分」只有学生可以发送'));
         return;
     }
-    const stu = currentStudent();
-    const groups = (stu && Array.isArray(stu.gallery)) ? stu.gallery : [];
+    // 群聊里发差分要按「当前扮演的成员」的形态取图
+    const stu = currentSpeakerStudent();
+    const groups = galleryForStudentForm(stu);
     if (!groups.length) {
         showToast(T('noDiff', null, '该学生暂无表情差分'));
         return;
@@ -4107,7 +4606,7 @@ function openDiffPicker() {
 
 function sendDiffImage(src) {
     if (!currentStudentId || currentRole !== 'student') return;
-    const box = emptyBox('student');
+    const box = emptyBox('student', currentSpeakerStudentId());
     box.items.push(newItem('image', { src: src }));
     chatBoxes().push(box);
     saveChats();
@@ -4264,6 +4763,12 @@ function openBoxEditor(boxId) {
                 openAppendEditor(b.id);
             } else if (action === 'sender') {
                 b.role = b.role === 'sensei' ? 'student' : 'sensei';
+                if (b.role === 'student') {
+                    const sid = currentSpeakerStudentId() || groupMemberIds(currentEntry())[0];
+                    if (sid) b.sid = Number(sid); else delete b.sid;
+                } else {
+                    delete b.sid;
+                }
                 b.time = now();
                 saveChats();
                 renderChat();
@@ -4616,20 +5121,29 @@ function renderPlaybackUpTo(bi, ii) {
 }
 
 function copyBoxes(boxes) {
-    return boxes.map(b => ({
-        id: b.id,
-        role: b.role,
-        time: b.time,
-        items: b.items.map(it => Object.assign({}, it))
-    }));
+    return boxes.map(b => {
+        const copy = {
+            id: b.id,
+            role: b.role,
+            time: b.time,
+            items: b.items.map(it => Object.assign({}, it))
+        };
+        if (b.sid) copy.sid = b.sid;   // 群聊发言人
+        return copy;
+    });
 }
 
 function ensurePlaybackBox(box) {
     const pb = playback;
     if (pb && pb.boxEl && pb.boxEl.isConnected) return pb.boxEl;
     const container = document.getElementById('chat-content');
-    const stu = currentStudent();
     const isSensei = box.role === 'sensei';
+    // 群聊：按每条消息的 sid 取发言人
+    let stu = currentStudent();
+    if (!isSensei && box.sid) {
+        const speaker = libraryById[Number(box.sid)];
+        if (speaker) stu = speaker;
+    }
     const studentName = stu ? stu.displayName : '';
     const avatar = stu ? (stu.avatar || fallbackAvatar(stu.displayName)) : fallbackAvatar('?');
     const avatarHtml = isSensei ? '' :
@@ -5335,7 +5849,15 @@ function loadUserData() {
                         }
                         if (usedChatIds.has(chatId)) return null;
                         usedChatIds.add(chatId);
-                        return {
+                        // 群聊：type=group + members 列表；成员都必须是已加载的学生形态
+                        const isGroup = x.type === 'group' && Array.isArray(x.members);
+                        let members = [];
+                        if (isGroup) {
+                            members = x.members.map(Number).filter((n, i, arr) =>
+                                Number.isFinite(n) && n > 0 && arr.indexOf(n) === i);
+                            if (!members.length) return null;
+                        }
+                        const out = {
                             id: chatId,
                             studentId: stuId,
                             unread: Number(x.unread) > 0 ? Number(x.unread) : 0,
@@ -5345,8 +5867,17 @@ function loadUserData() {
                             groupId: pickString(x.groupId),
                             pinned: !!x.pinned,
                             order: Number.isFinite(Number(x.order)) ? Number(x.order) : undefined,
-                            mode: normalizeChatMode(x.mode)
+                            mode: normalizeChatMode(x.mode),
+                            ai: !!x.ai
                         };
+                        if (isGroup) {
+                            out.type = 'group';
+                            out.members = members;
+                            out.name = pickString(x.name) || T('groupDefaultName', null, '群聊');
+                            const sp = Number(x.speakerId);
+                            if (members.indexOf(sp) >= 0) out.speakerId = sp;
+                        }
+                        return out;
                     })
                     .filter(Boolean);
             }
@@ -5406,6 +5937,7 @@ function buildSingleChatExport(entry, mode, note) {
         exportedAt: new Date().toISOString(),
         mode: normalizeChatMode(mode),
         note: normalizeNote(note),
+        ai: !!entry.ai,
         student: stu ? {
             id: stu.id,
             baseId: stu.baseId,
@@ -5575,6 +6107,8 @@ function importSingleChatFile(parsed) {
         order: minChatOrder() - 1,
         mode: mode
     };
+    // 单聊文件里带了 ai 标记就沿用（旧文件没有该字段 → 默认关闭）
+    if (parsed.ai === true) entry.ai = true;
     myStudents.push(entry);
     chats[chatId] = boxes;
     if (mode === 'play') {
@@ -5671,7 +6205,14 @@ function importData(event) {
                     groupId: pickString(x.groupId),
                     pinned: !!x.pinned,
                     order: Number.isFinite(Number(x.order)) ? Number(x.order) : undefined,
-                    mode: normalizeChatMode(x.mode)
+                    mode: normalizeChatMode(x.mode),
+                    ai: !!x.ai,
+                    type: x.type === 'group' && Array.isArray(x.members) ? 'group' : undefined,
+                    members: x.type === 'group' && Array.isArray(x.members)
+                        ? x.members.map(Number).filter((n, i, arr) => Number.isFinite(n) && n > 0 && arr.indexOf(n) === i)
+                        : undefined,
+                    name: x.type === 'group' ? (pickString(x.name) || T('groupDefaultName', null, '群聊')) : undefined,
+                    speakerId: x.type === 'group' && Number.isFinite(Number(x.speakerId)) ? Number(x.speakerId) : undefined
                 };
             };
 
@@ -5725,24 +6266,40 @@ function importData(event) {
             const existing = new Set(myStudents.map(s => s.id));
             let added = 0, missing = 0;
             importedEntries.forEach(entry => {
-                if (!libraryById[entry.studentId]) { missing++; return; }
+                const isGroup = entry.type === 'group' && Array.isArray(entry.members) && entry.members.length;
+                if (!isGroup && !libraryById[entry.studentId]) { missing++; return; }
                 if (existing.has(entry.chatId)) return;
                 const groupId = (entry.groupId && groups.some(g => g.id === entry.groupId)) ? entry.groupId : '';
-                myStudents.push({
-                    id: entry.chatId,
-                    studentId: entry.studentId,
-                    unread: entry.unread,
-                    addedAt: entry.addedAt || now() + added,
-                    note: entry.note || '',
-                    tags: entry.tags || [],
-                    groupId: groupId,
-                    pinned: !!entry.pinned,
-                    order: Number.isFinite(entry.order) ? entry.order : undefined,
-                    mode: normalizeChatMode(entry.mode)
-                });
+                {
+                    const rec = {
+                        id: entry.chatId,
+                        studentId: entry.studentId,
+                        unread: entry.unread,
+                        addedAt: entry.addedAt || now() + added,
+                        note: entry.note || '',
+                        tags: entry.tags || [],
+                        groupId: groupId,
+                        pinned: !!entry.pinned,
+                        order: Number.isFinite(entry.order) ? entry.order : undefined,
+                        mode: normalizeChatMode(entry.mode),
+                        ai: !!entry.ai
+                    };
+                    if (isGroup) {
+                        rec.type = 'group';
+                        rec.members = entry.members;
+                        rec.name = entry.name || T('groupDefaultName', null, '群聊');
+                        const sp = Number(entry.speakerId);
+                        if (entry.members.indexOf(sp) >= 0) rec.speakerId = sp;
+                        if (!Number.isFinite(Number(rec.studentId)) || Number(rec.studentId) <= 0 || libraryById[Number(rec.studentId)]) {
+                            rec.studentId = nextGroupStudentId();
+                        }
+                    }
+                    myStudents.push(rec);
+                }
                 existing.add(entry.chatId);
                 added++;
             });
+            mergeGroupChatsIntoLibrary();
             const knownChatIds = new Set(myStudents.map(s => s.id));
 
             // 播放进度：只保留属于已有会话、且更新的那一份
@@ -5914,8 +6471,190 @@ window.__mm = {
         renderPendingDiffPreview();
     },
     pickCustomDiffFolder: pickCustomDiffFolder,
-    pendingCustomDiffs: () => pendingCustomDiffs
+    pendingCustomDiffs: () => pendingCustomDiffs,
+    // 群聊
+    createGroupChat: createGroupChat,
+    openGroupCreator: openGroupCreator,
+    openRolePicker: openRolePicker,
+    closeRolePicker: closeRolePicker,
+    isGroupEntry: isGroupEntry,
+    groupMemberIds: groupMemberIds,
+    groupMembers: groupMembers,
+    currentEntry: currentEntry,
+    isCurrentGroupChat: isCurrentGroupChat,
+    currentSpeakerStudentId: currentSpeakerStudentId,
+    galleryForStudentForm: galleryForStudentForm,
+    setGroupSpeaker: (sid) => {
+        const entry = currentEntry();
+        if (!isGroupEntry(entry)) return false;
+        const ids = groupMemberIds(entry);
+        const n = Number(sid);
+        if (ids.indexOf(n) < 0) return false;
+        currentSpeakerId = n;
+        entry.speakerId = n;
+        saveMyStudents();
+        updateRoleUI();
+        return true;
+    },
+    // AI Chat 集成
+    aiHistory: aiHistory,
+    aiShouldReply: aiShouldReply,
+    triggerAIReply: triggerAIReply,
+    setAITyping: setAITyping,
+    addStudentToMyList: addStudentToMyList,
+    addAIReplyToChat: addAIReplyToChat,
+    chatTitleOf: chatTitleOf,
+    // 学生库只读视图（测试用）
+    libraryItem: (id) => libraryById[Number(id)] || null,
+    libraryList: () => library.slice(),
+    buildExportData: buildExportData
 };
+
+/* ================= AI Chat 集成（具体实现见 resources/codes/ai_chat.js） ================= */
+
+/** 当前聊天是否该让 AI 回复：单聊只在「老师」身份下触发；群聊任意身份都触发（学生身份时由 AI 排除本人） */
+function aiShouldReply() {
+    if (!currentStudentId || playback) return false;
+    const entry = currentEntry();
+    if (!entry) return false;
+    // 需求：AI 回复仅在创建会话时勾选「AI Chat」才启用
+    if (!entry.ai) return false;
+    if (isGroupEntry(entry)) return true;
+    return currentRole === 'sensei';
+}
+
+/** 把当前聊天记录压平成 AI 可用的历史：[{ role: 'sensei'|'student', name, text }] */
+function aiHistory() {
+    const out = [];
+    chatBoxes().slice(-60).forEach(box => {
+        const name = boxSpeakerName(box);
+        (box.items || []).forEach(it => {
+            if (it.type === 'text' && it.text) {
+                out.push({ role: box.role === 'sensei' ? 'sensei' : 'student', name: name, text: String(it.text) });
+            } else if (it.type === 'image' || it.type === 'emoji') {
+                out.push({ role: box.role === 'sensei' ? 'sensei' : 'student', name: name, text: '[图片]' });
+            }
+        });
+    });
+    return out;
+}
+
+/** 向当前聊天插入一条 AI 学生消息（群聊按 sid 显示发言人） */
+function addAIReply(opts) {
+    if (!currentStudentId) return;
+    const group = isCurrentGroupChat();
+    const sid = group ? Number(opts && opts.sid) : 0;
+    const text = String((opts && opts.text) || '').trim();
+    if (!text) return;
+    const box = emptyBox('student', sid > 0 ? sid : currentSpeakerStudentId());
+    box.items.push(newItem('text', { text: text }));
+    chatBoxes().push(box);
+    saveChats();
+    renderChat();
+}
+
+/** 回复等待期间显示「正在输入…」 */
+function setAITyping(on) {
+    const container = document.getElementById('chat-content');
+    const existing = document.getElementById('ai-typing-box');
+    if (!on) {
+        if (existing) existing.remove();
+        return;
+    }
+    if (!container || existing) return;
+    if (playback) return;
+    const target = currentSpeakerStudent() || currentStudent();
+    const name = target ? target.displayName : '';
+    const avatar = target ? (target.avatar || fallbackAvatar(target.displayName)) : '';
+    const wrap = document.createElement('div');
+    wrap.innerHTML = `<div class="msg-box student typing-box" style="--typing-dur:${settings.animationTime}ms">
+        <img class="box-avatar" src="${escapeHtml(avatar)}" referrerpolicy="no-referrer" alt="">
+        <div class="box-body">
+            <div class="box-name">${escapeHtml(name)}</div>
+            <div class="box-items"><div class="msg-bubble typing-bubble">
+                <span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>
+            </div></div>
+        </div>
+    </div>`;
+    const typingEl = wrap.firstElementChild;
+    if (typingEl) typingEl.id = 'ai-typing-box';   // id 必须挂在真正插入 DOM 的节点上
+    container.appendChild(typingEl);
+    scrollChatToBottom(container);
+}
+
+/** 向指定会话插入一条 AI 学生消息（用于重试队列：用户可能已经切到别的会话） */
+function addAIReplyToChat(chatId, opts) {
+    const key = String(chatId == null ? '' : chatId);
+    if (!key) return false;
+    const entry = myStudents.find(s => s.id === key);
+    if (!entry) return false;
+    const text = String((opts && opts.text) || '').trim();
+    if (!text) return false;
+    if (!Array.isArray(chats[key])) chats[key] = [];
+    const group = isGroupEntry(entry);
+    const sid = group ? Number(opts && opts.sid) : 0;
+    const box = emptyBox('student', sid > 0 ? sid : null);
+    box.items.push(newItem('text', { text: text }));
+    chats[key].push(box);
+    saveChats();
+    if (currentStudentId === key) {
+        renderChat();
+    } else {
+        // 回复落在非当前会话：标记未读，回到列表能看到红点
+        entry.unread = (Number(entry.unread) || 0) + 1;
+        saveMyStudents();
+        renderContactList();
+    }
+    return true;
+}
+
+/** 会话显示名（AI 重试面板用） */
+function chatTitleOf(chatId) {
+    const entry = myStudents.find(s => s.id === String(chatId == null ? '' : chatId));
+    if (!entry) return '';
+    if (isGroupEntry(entry)) return pickString(entry.name) || T('groupDefaultName', null, '群聊');
+    const stu = libraryById[entry.studentId];
+    return stu ? (stu.shortName || stu.displayName) : '';
+}
+
+const AIAdapter = {
+    getEntry: () => currentEntry(),
+    getChatId: () => currentStudentId,
+    getStudent: () => currentStudent(),
+    isGroup: () => isCurrentGroupChat(),
+    getMembers: () => (isCurrentGroupChat() ? currentGroupMembers() : (currentStudent() ? [currentStudent()] : [])),
+    getSpeakerId: () => currentSpeakerStudentId(),
+    getHistory: () => aiHistory(),
+    addReply: opts => addAIReply(opts),
+    addReplyToChat: (chatId, opts) => addAIReplyToChat(chatId, opts),
+    getChatTitle: chatId => chatTitleOf(chatId),
+    setTyping: on => setAITyping(on),
+    toast: msg => showToast(msg),
+    t: (k, v, f) => T(k, v, f),
+    esc: s => escapeHtml(s),
+    showModal: (title, html, actions) => showModal(title, html, actions),
+    closeModal: () => closeModal()
+};
+
+function initAIIntegration() {
+    if (!window.MomoAI || typeof window.MomoAI.init !== 'function') return;
+    try {
+        window.MomoAI.init(AIAdapter);
+    } catch (e) {
+        console.error('AI 初始化失败：', e);
+    }
+}
+
+/** 用户发出一条消息后：等待「回复速度」毫秒再请求 AI（等待期间可追加信息，追加会重新计时；逻辑在 ai_chat.js 里） */
+function triggerAIReply() {
+    if (!window.MomoAI || typeof window.MomoAI.onUserMessage !== 'function') return;
+    if (!aiShouldReply()) return;
+    try {
+        window.MomoAI.onUserMessage({ chatId: currentStudentId });
+    } catch (e) {
+        console.error('AI 回复失败：', e);
+    }
+}
 
 (async function boot() {
     await loadConfig();
@@ -5942,6 +6681,7 @@ window.__mm = {
     }
 
     loadLibrary();
+    initAIIntegration();
     initPullRefresh();
 })();
 </script>
