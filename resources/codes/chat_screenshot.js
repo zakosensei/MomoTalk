@@ -51,52 +51,54 @@
   var FONT_STACK =
     '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC",sans-serif';
 
-  /** 生成 canvas 字体字符串，例如 font(15, false) -> '15px ...' */
+  /** 生成 canvas 字体字符串，例如 font(15, false) -> '15px ...'；bold 可为布尔或字重数值 */
   function font(size, bold) {
-    return (bold ? 'bold ' : '') + size + 'px ' + FONT_STACK;
+    var weight = bold === true ? 'bold ' : (typeof bold === 'number' && bold > 0 ? bold + ' ' : '');
+    return weight + size + 'px ' + FONT_STACK;
   }
 
   /** 颜色（契约第 5 节） */
   var COLORS = {
-    // 气泡
-    studentBubble: '#4C5A6E',
-    senseiBubble: '#4B8AC9',
+    // 气泡（按参考图取色）
+    studentBubble: '#4F5B71',
+    senseiBubble: '#4889C9',
     bubbleText: '#FFFFFF',
     // 名字 / 头像
-    name: '#333B47',
+    name: '#2F3742',
     avatarBg: '#DFE7EF',
     avatarText: '#7D8B9A',
-    // 背景渐变（白 → 极浅蓝灰）
+    // 背景：参考图为纯白
     bgFrom: '#FFFFFF',
-    bgMid: '#F7F9FB',
-    bgTo: '#EEF4F8',
-    // 回复框（浅青灰，与聊天页 .reply-panel / resources/Avatars/4_0 对齐）
-    replyPanelFrom: '#E9F2F3',
-    replyPanelTo: '#E2EDEE',
-    replyBorder: '#D7E1E4',
+    bgMid: '#FFFFFF',
+    bgTo: '#FFFFFF',
+    // 回复框（参考图：浅蓝面板 + 浅色斜纹 + 灰色细边 + 白色选项框）
+    replyPanelFrom: '#F0F7FE',
+    replyPanelTo: '#E3EAF0',
+    replyBorder: '#B8C1C6',
     replyBar: '#4A8EBB',
-    replyLabel: '#48525E',
+    replyLabel: '#3F4D58',
+    replyDivider: '#7F8A8C',
     replyInnerBg: '#FFFFFF',
-    replyInnerBorder: '#B9C4C4',
-    replyInnerText: '#4A5460',
-    // 好感故事框（参考 resources/Avatars/5_0：浅粉近白卡片 + 深灰标签 + 粉色按钮）
-    storyPanelFrom: '#FFF6F7',
-    storyPanelTo: '#FFECEE',
-    storyBorder: '#F2DADE',
-    storyHeart: '#FFD4DC',
+    replyInnerBorder: '#C9CDD0',
+    replyInnerText: '#4D5760',
+    // 好感故事框（参考图：浅粉渐变 + 大心形水印 + 深色分隔线 + 粉色按钮）
+    storyPanelFrom: '#FFF7FA',
+    storyPanelTo: '#FFEEF4',
+    storyBorder: '#E7D8DC',
+    storyHeart: '#FFD4DB',
     storyBar: '#F0A0B0',
-    storyLabel: '#4C5361',
-    storyLabelDivider: '#E3D2D5',
-    storyBtn: '#FE92A4',
+    storyLabel: '#3F4A55',
+    storyLabelDivider: '#6D5C62',
+    storyBtn: '#FD93A7',
     storyBtnText: '#FFFFFF',
-    // 旁白（参考 resources/Avatars/2_0、3_0：灰绿药丸 + 近黑色文字）
+    // 旁白（参考图：近黑居中文字 / 灰绿通栏条）
     narration1Text: '#2B2B2B',
     narration2Bg: '#DDE6E5',
     narration2Text: '#1A1A1A',
     // 图片失败占位
     placeholderBg: '#E9EEF3',
     placeholderText: '#9AA7B3',
-    imageBorder: 'rgba(0,0,0,0.08)'
+    imageBorder: '#3B3B3B'
   };
 
   /** 默认排版参数（逻辑 px） */
@@ -108,8 +110,8 @@
     avatarSize: 40,
     avatarGap: 10,
     // 学生名字
-    nameSize: 13,
-    nameHeight: 18,
+    nameSize: 14,
+    nameHeight: 20,
     nameGap: 6,
     // 文本气泡
     fontSize: 15,
@@ -121,27 +123,30 @@
     // 间距
     itemGap: 6,
     boxGap: 18,
-    // 图片 / 表情
+    // 图片 / 表情（参考图：白色圆角画框 + 深色细边 + 内嵌图片）
     imageMaxWidth: 220,
     imageMaxHeight: 300,
     imageRadius: 12,
+    imageFramePad: 5,
+    imageFrameRadius: 10,
+    imageInnerRadius: 6,
     // 回复框 / 好感故事框
     panelMaxRatio: 0.78,
     panelPad: 10,
-    panelTitleHeight: 18,
+    panelTitleHeight: 20,
     panelGap: 8,
     innerPadX: 12,
     innerPadY: 11,
-    innerRadius: 10,
-    storyMaxRatio: 0.72,
-    storyLabelHeight: 14,
+    innerRadius: 9,
+    storyMaxRatio: 0.78,
+    storyLabelHeight: 18,
     storyButtonHeight: 34,
-    storyButtonRadius: 6,
+    storyButtonRadius: 8,
     // 旁白
-    narration1Size: 12,
-    narration2Size: 13,
-    narration1LineHeight: 18,
-    narration2LineHeight: 20,
+    narration1Size: 14,
+    narration2Size: 14,
+    narration1LineHeight: 19,
+    narration2LineHeight: 22,
     narration1MaxRatio: 0.78,
     narration2MaxRatio: 0.8,
     narrationPadX: 14,
@@ -383,6 +388,162 @@
     return wrapText(measure, text, maxWidth);
   }
 
+  /* ---- AI 聊天气泡：括号内文字细斜体的富文本排版 ---- */
+
+  function isItalicOpen(ch) { return ch === '（' || ch === '('; }
+  function isItalicClose(ch) { return ch === '）' || ch === ')'; }
+
+  /**
+   * 与 tokenize 相同的分词规则，但给每个 token 标记 italic：
+   * 成对的全角「（）」或半角「()」内（含括号本身）为斜体。
+   */
+  function tokenizeStyled(text) {
+    var chars = Array.from(String(text == null ? '' : text));
+    var tokens = [];
+    var buf = '';
+    var bufItalic = false;
+    var pendingSpace = false;
+    var depthFull = 0;
+    var depthHalf = 0;
+
+    function flushWord() {
+      if (buf) {
+        tokens.push({ text: buf, spaceBefore: pendingSpace, cjk: false, italic: bufItalic });
+        buf = '';
+        bufItalic = false;
+        pendingSpace = false;
+      }
+    }
+
+    for (var i = 0; i < chars.length; i++) {
+      var ch = chars[i];
+      if (ch === '\n' || ch === '\r') {
+        flushWord();
+        pendingSpace = false;
+        tokens.push({ text: '\n', spaceBefore: false, cjk: false, italic: false });
+        continue;
+      }
+      if (/\s/.test(ch)) {
+        flushWord();
+        pendingSpace = true;
+        continue;
+      }
+      var italic;
+      if (isItalicOpen(ch)) {
+        italic = true;
+        if (ch === '（') depthFull++;
+        else depthHalf++;
+      } else if (isItalicClose(ch)) {
+        if (ch === '）') {
+          italic = depthFull > 0;
+          if (depthFull > 0) depthFull--;
+        } else {
+          italic = depthHalf > 0;
+          if (depthHalf > 0) depthHalf--;
+        }
+      } else {
+        italic = depthFull > 0 || depthHalf > 0;
+      }
+      if (isCJK(ch)) {
+        flushWord();
+        tokens.push({ text: ch, spaceBefore: pendingSpace, cjk: true, italic: italic });
+        pendingSpace = false;
+        continue;
+      }
+      if (buf && italic !== bufItalic) flushWord();
+      if (!buf) bufItalic = italic;
+      buf += ch;
+    }
+    flushWord();
+    return tokens;
+  }
+
+  /** 带样式的自动换行：返回每行的 token 列表 */
+  function wrapStyled(measureNormal, measureItalic, text, maxWidth) {
+    var lines = [];
+    var limit = maxWidth > 0 ? maxWidth : 1;
+    var paragraphs = String(text == null ? '' : text)
+      .replace(/\r\n?/g, '\n')
+      .split('\n');
+
+    function measureToken(tok) {
+      return (tok.italic ? measureItalic : measureNormal)(tok.text);
+    }
+    function lineWidth(tokens) {
+      var w = 0;
+      for (var i = 0; i < tokens.length; i++) {
+        if (i > 0 && tokens[i].spaceBefore) w += measureNormal(' ');
+        w += measureToken(tokens[i]);
+      }
+      return w;
+    }
+
+    for (var p = 0; p < paragraphs.length; p++) {
+      var tokens = tokenizeStyled(paragraphs[p]);
+      if (!tokens.length) {
+        lines.push([]);
+        continue;
+      }
+      var cur = [];
+      for (var t = 0; t < tokens.length; t++) {
+        var tok = tokens[t];
+        var placed = {
+          text: tok.text,
+          spaceBefore: cur.length > 0 && tok.spaceBefore,
+          cjk: tok.cjk,
+          italic: tok.italic
+        };
+        if (lineWidth(cur.concat([placed])) <= limit) {
+          cur.push(placed);
+          continue;
+        }
+        if (cur.length) {
+          lines.push(cur);
+          cur = [];
+        }
+        // token 本身可能比整行还宽 → 按字符拆
+        var chars = Array.from(tok.text);
+        var pieces = [];
+        var piece = '';
+        var m = tok.italic ? measureItalic : measureNormal;
+        for (var i = 0; i < chars.length; i++) {
+          var next = piece + chars[i];
+          if (piece !== '' && m(next) > limit) {
+            pieces.push(piece);
+            piece = chars[i];
+          } else {
+            piece = next;
+          }
+        }
+        pieces.push(piece);
+        for (var k = 0; k < pieces.length - 1; k++) {
+          lines.push([{ text: pieces[k], spaceBefore: false, cjk: tok.cjk, italic: tok.italic }]);
+        }
+        cur = [{ text: pieces[pieces.length - 1], spaceBefore: false, cjk: tok.cjk, italic: tok.italic }];
+      }
+      if (cur.length) lines.push(cur);
+    }
+
+    while (lines.length && lines[lines.length - 1].length === 0) lines.pop();
+    return lines;
+  }
+
+  /** token 行 → 绘制用 run 列表（相邻同样式合并，空格用正体） */
+  function styledTokensToRuns(tokens) {
+    var runs = [];
+    function add(text, italic) {
+      if (!text) return;
+      var last = runs.length ? runs[runs.length - 1] : null;
+      if (last && last.italic === !!italic) last.text += text;
+      else runs.push({ text: text, italic: !!italic });
+    }
+    for (var i = 0; i < tokens.length; i++) {
+      if (i > 0 && tokens[i].spaceBefore) add(' ', false);
+      add(tokens[i].text, tokens[i].italic);
+    }
+    return runs;
+  }
+
   /* ================================================================
    * 四、配置解析
    * ================================================================ */
@@ -412,6 +573,9 @@
       imageMaxWidth: DEFAULTS.imageMaxWidth,
       imageMaxHeight: DEFAULTS.imageMaxHeight,
       imageRadius: DEFAULTS.imageRadius,
+      imageFramePad: DEFAULTS.imageFramePad,
+      imageFrameRadius: DEFAULTS.imageFrameRadius,
+      imageInnerRadius: DEFAULTS.imageInnerRadius,
       panelMaxRatio: DEFAULTS.panelMaxRatio,
       panelPad: DEFAULTS.panelPad,
       panelTitleHeight: DEFAULTS.panelTitleHeight,
@@ -433,14 +597,18 @@
       narrationPadY: DEFAULTS.narrationPadY,
       narrationRadius: DEFAULTS.narrationRadius,
       minHeight: DEFAULTS.minHeight,
+      // AI 聊天开启时：用户回复 / AI 回复气泡里的「（）」内容用细斜体渲染
+      italicParens: options.aiChatOn === true,
       // 预生成字体串，避免每帧拼接
       fontText: font(DEFAULTS.fontSize, false),
+      // 括号内文字：更小、更细的斜体（与聊天页 .paren-italic 一致：0.88em / 300）
+      fontTextItalic: 'italic ' + font(DEFAULTS.fontSize * 0.88, 300),
       fontName: font(DEFAULTS.nameSize, true),
-      fontPanelTitle: font(13, true),
-      fontStoryLabel: font(12, true),
+      fontPanelTitle: font(15, true),
+      fontStoryLabel: font(15, true),
       fontStoryBtn: font(13, true),
-      fontNarration1: font(DEFAULTS.narration1Size, false),
-      fontNarration2: font(DEFAULTS.narration2Size, false),
+      fontNarration1: font(DEFAULTS.narration1Size, 360),
+      fontNarration2: font(DEFAULTS.narration2Size, 360),
       fontPlaceholder: font(13, false),
       fontAvatar: font(16, true),
       fontEmojiFail: font(12, false)
@@ -602,6 +770,8 @@
     add(studentAvatar);
     boxes.forEach(function (box) {
       if (!box || !Array.isArray(box.items)) return;
+      // 群聊：每条学生消息可能有自己的发言人头像
+      if (typeof box.speakerAvatar === 'string' && box.speakerAvatar) add(box.speakerAvatar);
       box.items.forEach(function (item) {
         if (!item || typeof item !== 'object') return;
         var type = item.type ? String(item.type).toLowerCase() : '';
@@ -644,15 +814,43 @@
     var text = item.text == null ? '' : String(item.text);
     ctx.font = cfg.fontText;
     var textAreaWidth = Math.max(20, maxBubbleWidth - cfg.bubblePadX * 2);
-    var lines = wrapText(function (s) {
-      return ctx.measureText(s).width;
-    }, text, textAreaWidth);
-    if (!lines.length) lines = [''];
-
+    var lines;
+    var runLines = null;
     var widest = 0;
-    lines.forEach(function (line) {
-      widest = Math.max(widest, ctx.measureText(line).width);
-    });
+
+    if (cfg.italicParens) {
+      // AI 聊天气泡：括号内文字细斜体（按真实字体宽度排版，避免换行错位）
+      var measureNormal = function (s) {
+        ctx.font = cfg.fontText;
+        return ctx.measureText(s).width;
+      };
+      var measureItalic = function (s) {
+        ctx.font = cfg.fontTextItalic;
+        return ctx.measureText(s).width;
+      };
+      var tokenLines = wrapStyled(measureNormal, measureItalic, text, textAreaWidth);
+      if (!tokenLines.length) tokenLines = [[]];
+      runLines = tokenLines.map(styledTokensToRuns);
+      lines = runLines.map(function (runs) {
+        return runs.map(function (run) { return run.text; }).join('');
+      });
+      runLines.forEach(function (runs) {
+        var w = 0;
+        runs.forEach(function (run) {
+          ctx.font = run.italic ? cfg.fontTextItalic : cfg.fontText;
+          w += ctx.measureText(run.text).width;
+        });
+        widest = Math.max(widest, w);
+      });
+    } else {
+      lines = wrapText(function (s) {
+        return ctx.measureText(s).width;
+      }, text, textAreaWidth);
+      if (!lines.length) lines = [''];
+      lines.forEach(function (line) {
+        widest = Math.max(widest, ctx.measureText(line).width);
+      });
+    }
 
     var width = Math.min(maxBubbleWidth, Math.max(cfg.bubblePadX * 2 + 10, Math.ceil(widest) + cfg.bubblePadX * 2));
     var height = lines.length * cfg.lineHeight + cfg.bubblePadY * 2;
@@ -661,56 +859,69 @@
       w: width,
       h: height,
       lines: lines,
+      runs: runLines,
       role: role,
       color: role === 'sensei' ? COLORS.senseiBubble : COLORS.studentBubble
     };
   }
 
-  /** 图片 item（最大 220x300，等比；失败给占位尺寸） */
+  /** 图片 item（内部图片最大 220x300，等比；外面套白色圆角画框；失败给占位尺寸） */
   function measureImage(item, cfg, imageMap, texts) {
     var entry = item.src ? imageMap[item.src] : null;
     var failed = !entry || !entry.img;
+    var pad = cfg.imageFramePad || 0;
+    var maxW = Math.max(1, cfg.imageMaxWidth - pad * 2);
+    var maxH = Math.max(1, cfg.imageMaxHeight - pad * 2);
     var width, height;
     if (!failed) {
-      var scale = Math.min(cfg.imageMaxWidth / entry.width, cfg.imageMaxHeight / entry.height, 1);
+      var scale = Math.min(maxW / entry.width, maxH / entry.height, 1);
       if (!isFinite(scale) || scale <= 0) scale = 1;
       width = Math.max(1, Math.round(entry.width * scale));
       height = Math.max(1, Math.round(entry.height * scale));
     } else {
-      width = cfg.imageMaxWidth;
-      height = Math.round(cfg.imageMaxWidth * 0.68);
+      width = maxW;
+      height = Math.round(maxW * 0.68);
     }
     return {
       kind: 'image',
-      w: width,
-      h: height,
+      w: width + pad * 2,
+      h: height + pad * 2,
       img: failed ? null : entry.img,
       src: item.src,
-      text: texts.imageFail
+      text: texts.imageFail,
+      pad: pad,
+      frameRadius: cfg.imageFrameRadius,
+      innerRadius: cfg.imageInnerRadius
     };
   }
 
-  /** 表情 item：与图片消息同样的尺寸规则（最大 220x300，等比；失败给方形占位） */
+  /** 表情 item：与图片消息同样的画框与尺寸规则（内部最大 220x300，等比；失败给方形占位） */
   function measureEmoji(item, cfg, imageMap, texts) {
     var entry = item.src ? imageMap[item.src] : null;
     var failed = !entry || !entry.img;
+    var pad = cfg.imageFramePad || 0;
+    var maxW = Math.max(1, cfg.imageMaxWidth - pad * 2);
+    var maxH = Math.max(1, cfg.imageMaxHeight - pad * 2);
     var width, height;
     if (!failed) {
-      var scale = Math.min(cfg.imageMaxWidth / entry.width, cfg.imageMaxHeight / entry.height, 1);
+      var scale = Math.min(maxW / entry.width, maxH / entry.height, 1);
       if (!isFinite(scale) || scale <= 0) scale = 1;
       width = Math.max(1, Math.round(entry.width * scale));
       height = Math.max(1, Math.round(entry.height * scale));
     } else {
-      width = cfg.imageMaxWidth;
-      height = cfg.imageMaxWidth;
+      width = maxW;
+      height = maxW;
     }
     return {
       kind: 'emoji',
-      w: width,
-      h: height,
+      w: width + pad * 2,
+      h: height + pad * 2,
       img: failed ? null : entry.img,
       src: item.src,
-      text: texts.imageFail
+      text: texts.imageFail,
+      pad: pad,
+      frameRadius: cfg.imageFrameRadius,
+      innerRadius: cfg.imageInnerRadius
     };
   }
 
@@ -798,7 +1009,10 @@
   function measureNarration(ctx, item, cfg, kind) {
     var small = kind === 'narration1';
     ctx.font = small ? cfg.fontNarration1 : cfg.fontNarration2;
-    var maxWidth = Math.max(60, Math.round(cfg.width * (small ? cfg.narration1MaxRatio : cfg.narration2MaxRatio)));
+    // 旁白2 参考图为通栏灰绿条；旁白1 仍是居中短文字
+    var maxWidth = small
+      ? Math.max(60, Math.round(cfg.width * cfg.narration1MaxRatio))
+      : Math.max(60, cfg.width - cfg.padding * 2);
     var padX = small ? 10 : cfg.narrationPadX;
     var lineHeight = small ? cfg.narration1LineHeight : cfg.narration2LineHeight;
     var text = item.text == null ? '' : String(item.text);
@@ -812,7 +1026,9 @@
       widest = Math.max(widest, ctx.measureText(line).width);
     });
 
-    var width = Math.min(maxWidth, Math.max(small ? 20 : 44, Math.ceil(widest) + padX * 2));
+    var width = small
+      ? Math.min(maxWidth, Math.max(20, Math.ceil(widest) + padX * 2))
+      : maxWidth;
     var height = small
       ? lines.length * lineHeight + 4
       : lines.length * lineHeight + cfg.narrationPadY * 2;
@@ -853,13 +1069,15 @@
       60,
       Math.min(Math.round(cfg.width * cfg.maxBubbleRatio), right - bodyLeft)
     );
-    var avatarEntry = student.avatar ? imageMap[student.avatar] : null;
-    var avatarImg = avatarEntry && avatarEntry.img ? avatarEntry.img : null;
-
     boxes.forEach(function (box) {
       if (!box || !Array.isArray(box.items)) return;
       var role = box.role === 'sensei' ? 'sensei' : 'student';
       var isStudent = role === 'student';
+      // 群聊按 box 自带的发言人信息渲染；单聊 / 缺省时退回会话绑定的学生
+      var boxName = (box.speakerName != null && String(box.speakerName) !== '') ? String(box.speakerName) : student.name;
+      var boxAvatar = (typeof box.speakerAvatar === 'string' && box.speakerAvatar) ? box.speakerAvatar : student.avatar;
+      var avatarEntry = boxAvatar ? imageMap[boxAvatar] : null;
+      var avatarImg = avatarEntry && avatarEntry.img ? avatarEntry.img : null;
 
       var items = box.items.filter(function (item) {
         return item && typeof item === 'object';
@@ -894,16 +1112,16 @@
           w: cfg.avatarSize,
           h: cfg.avatarSize,
           img: avatarImg,
-          name: student.name
+          name: boxName
         });
-        if (student.name) {
+        if (boxName) {
           nodes.push({
             kind: 'name',
             x: bodyLeft,
             y: boxTop,
             w: right - bodyLeft,
             h: cfg.nameHeight,
-            text: student.name
+            text: boxName
           });
         }
       }
@@ -1000,15 +1218,16 @@
     // 信息盒子里的第一条文本气泡带一个小尖角，后续气泡不带（与聊天页样式一致）
     if (node.isFirstItem && node.role) {
       var tailTop = node.y + Math.min(9, Math.max(4, node.h * 0.24));
+      // 尖角底部向气泡内部多叠 3px，避免气泡圆角处与尖角之间露出空隙
       ctx.beginPath();
       if (node.role === 'sensei') {
-        ctx.moveTo(node.x + node.w, tailTop);
+        ctx.moveTo(node.x + node.w - 3, tailTop);
         ctx.lineTo(node.x + node.w + 7, tailTop + 6);
-        ctx.lineTo(node.x + node.w, tailTop + 12);
+        ctx.lineTo(node.x + node.w - 3, tailTop + 12);
       } else {
-        ctx.moveTo(node.x, tailTop);
+        ctx.moveTo(node.x + 3, tailTop);
         ctx.lineTo(node.x - 7, tailTop + 6);
-        ctx.lineTo(node.x, tailTop + 12);
+        ctx.lineTo(node.x + 3, tailTop + 12);
       }
       ctx.closePath();
       ctx.fillStyle = node.color;
@@ -1023,6 +1242,19 @@
     ctx.fillStyle = COLORS.bubbleText;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
+    if (node.runs) {
+      for (var r = 0; r < node.runs.length; r++) {
+        var x = node.x + cfg.bubblePadX;
+        var y = node.y + cfg.bubblePadY + cfg.lineHeight / 2 + r * cfg.lineHeight;
+        for (var j = 0; j < node.runs[r].length; j++) {
+          var run = node.runs[r][j];
+          ctx.font = run.italic ? cfg.fontTextItalic : cfg.fontText;
+          ctx.fillText(run.text, x, y);
+          x += ctx.measureText(run.text).width;
+        }
+      }
+      return;
+    }
     for (var i = 0; i < node.lines.length; i++) {
       ctx.fillText(
         node.lines[i],
@@ -1032,59 +1264,55 @@
     }
   }
 
-  /** 图片 / 表情失败时的灰色占位块 */
-  function drawPlaceholder(ctx, node, cfg, textFont) {
-    roundRectPath(ctx, node.x, node.y, node.w, node.h, Math.min(cfg.imageRadius, 14));
+  /** 图片 / 表情失败时的灰色占位块（画在画框内部） */
+  function drawPlaceholder(ctx, x, y, w, h, radius, text, textFont) {
+    roundRectPath(ctx, x, y, w, h, radius);
     ctx.fillStyle = COLORS.placeholderBg;
     ctx.fill();
     ctx.font = textFont;
     ctx.fillStyle = COLORS.placeholderText;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    var label = ellipsize(ctx, node.text, node.w - 16);
-    if (label) ctx.fillText(label, node.x + node.w / 2, node.y + node.h / 2);
+    var label = ellipsize(ctx, text, w - 16);
+    if (label) ctx.fillText(label, x + w / 2, y + h / 2);
+  }
+
+  /** 白色圆角画框 + 深色细边（参考图），图片 / 表情都画在框内 */
+  function drawFramedImage(ctx, node, cfg, failText, failFont) {
+    var pad = node.pad != null ? node.pad : (cfg.imageFramePad || 0);
+    var frameRadius = node.frameRadius != null ? node.frameRadius : cfg.imageFrameRadius;
+    var innerRadius = node.innerRadius != null ? node.innerRadius : cfg.imageInnerRadius;
+    roundRectPath(ctx, node.x, node.y, node.w, node.h, frameRadius);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.strokeStyle = COLORS.imageBorder;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    var ix = node.x + pad, iy = node.y + pad, iw = node.w - pad * 2, ih = node.h - pad * 2;
+    if (!node.img) {
+      drawPlaceholder(ctx, ix, iy, iw, ih, innerRadius, failText, failFont);
+      return;
+    }
+    ctx.save();
+    roundRectPath(ctx, ix, iy, iw, ih, innerRadius);
+    ctx.clip();
+    ctx.drawImage(node.img, ix, iy, iw, ih);
+    ctx.restore();
   }
 
   function drawImageBubble(ctx, node, cfg) {
-    if (!node.img) {
-      drawPlaceholder(ctx, node, cfg, cfg.fontPlaceholder);
-      return;
-    }
-    ctx.save();
-    roundRectPath(ctx, node.x, node.y, node.w, node.h, cfg.imageRadius);
-    ctx.clip();
-    ctx.drawImage(node.img, node.x, node.y, node.w, node.h);
-    ctx.restore();
-
-    // 细边框，避免浅色图片与浅色背景粘连
-    roundRectPath(ctx, node.x, node.y, node.w, node.h, cfg.imageRadius);
-    ctx.strokeStyle = COLORS.imageBorder;
-    ctx.lineWidth = 1;
-    ctx.stroke();
+    drawFramedImage(ctx, node, cfg, node.text, cfg.fontPlaceholder);
   }
 
-  /** 表情气泡：与图片消息统一（同圆角裁剪 + 细描边），尺寸也走图片规则 */
+  /** 表情气泡：与图片消息统一（同白框 + 深色细边 + 内嵌圆角），尺寸也走图片规则 */
   function drawEmojiBubble(ctx, node, cfg) {
-    if (!node.img) {
-      drawPlaceholder(ctx, node, cfg, cfg.fontEmojiFail);
-      return;
-    }
-    ctx.save();
-    roundRectPath(ctx, node.x, node.y, node.w, node.h, cfg.imageRadius);
-    ctx.clip();
-    ctx.drawImage(node.img, node.x, node.y, node.w, node.h);
-    ctx.restore();
-
-    roundRectPath(ctx, node.x, node.y, node.w, node.h, cfg.imageRadius);
-    ctx.strokeStyle = COLORS.imageBorder;
-    ctx.lineWidth = 1;
-    ctx.stroke();
+    drawFramedImage(ctx, node, cfg, node.text, cfg.fontEmojiFail);
   }
 
   /** 面板标题：左侧竖条 + 文字 */
   function drawPanelTitle(ctx, node, cfg, barColor, labelColor) {
-    var barWidth = 3;
-    var barHeight = 14;
+    var barWidth = 4;
+    var barHeight = 16;
     var barX = node.x + cfg.panelPad;
     var barY = node.y + cfg.panelPad + (cfg.panelTitleHeight - barHeight) / 2;
 
@@ -1115,22 +1343,64 @@
     ctx.stroke();
   }
 
-  /** 回复框：浅蓝渐变面板 + 蓝色竖条标题 + 多个白色选项内框 */
+  /** 回复框内的浅色斜向装饰带（参考图右上方的淡蓝几何光带） */
+  function drawReplyDecor(ctx, node) {
+    ctx.save();
+    roundRectPath(ctx, node.x, node.y, node.w, node.h, 12);
+    ctx.clip();
+    // 左上角的浅白高光
+    var glow = ctx.createRadialGradient(node.x + node.w * 0.12, node.y + node.h * 0.1, 2,
+      node.x + node.w * 0.12, node.y + node.h * 0.1, node.w * 0.7);
+    glow.addColorStop(0, 'rgba(255,255,255,0.85)');
+    glow.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(node.x, node.y, node.w, node.h);
+    // 斜向光带（从右上往左下）
+    var bands = [
+      { off: 0.40, w: 0.13, color: 'rgba(214,228,246,0.65)' },
+      { off: 0.58, w: 0.10, color: 'rgba(236,245,255,0.75)' },
+      { off: 0.72, w: 0.14, color: 'rgba(206,222,244,0.55)' },
+      { off: 0.88, w: 0.09, color: 'rgba(228,238,252,0.7)' }
+    ];
+    bands.forEach(function (b) {
+      var x = node.x + node.w * b.off;
+      var bw = node.w * b.w;
+      var slant = node.h * 0.65;
+      ctx.beginPath();
+      ctx.moveTo(x + slant, node.y);
+      ctx.lineTo(x + bw + slant, node.y);
+      ctx.lineTo(x + bw - node.h * 0.15, node.y + node.h);
+      ctx.lineTo(x - node.h * 0.15, node.y + node.h);
+      ctx.closePath();
+      ctx.fillStyle = b.color;
+      ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  /** 回复框：浅蓝渐变面板 + 淡蓝斜纹 + 蓝色竖条标题 + 白色选项内框 */
   function drawReplyPanel(ctx, node, cfg) {
     var rel = node.rel;
 
-    var gradient = ctx.createLinearGradient(0, node.y, 0, node.y + node.h);
+    var gradient = ctx.createLinearGradient(node.x, node.y, node.x + node.w, node.y + node.h);
     gradient.addColorStop(0, COLORS.replyPanelFrom);
     gradient.addColorStop(1, COLORS.replyPanelTo);
+    ctx.save();
+    ctx.shadowColor = 'rgba(60, 85, 105, 0.16)';
+    ctx.shadowBlur = 6;
+    ctx.shadowOffsetY = 2;
     roundRectPath(ctx, node.x, node.y, node.w, node.h, 12);
     ctx.fillStyle = gradient;
     ctx.fill();
+    ctx.restore();
+    drawReplyDecor(ctx, node);
+    roundRectPath(ctx, node.x, node.y, node.w, node.h, 12);
     ctx.strokeStyle = COLORS.replyBorder;
     ctx.lineWidth = 1;
     ctx.stroke();
 
     drawPanelTitle(ctx, node, cfg, COLORS.replyBar, COLORS.replyLabel);
-    drawPanelDivider(ctx, node, cfg, '#C9D3D4');
+    drawPanelDivider(ctx, node, cfg, COLORS.replyDivider);
 
     var innerX = node.x + rel.innerX;
     var y = node.y + rel.innerY;
@@ -1139,10 +1409,18 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     (node.options || []).forEach(function (opt, i) {
+      // 白色选项框 + 柔和投影（参考图）
+      ctx.save();
+      ctx.shadowColor = 'rgba(60, 75, 90, 0.18)';
+      ctx.shadowBlur = 5;
+      ctx.shadowOffsetY = 2;
       roundRectPath(ctx, innerX, y, rel.innerW, opt.h, cfg.innerRadius);
       ctx.fillStyle = COLORS.replyInnerBg;
       ctx.fill();
+      ctx.restore();
+      roundRectPath(ctx, innerX, y, rel.innerW, opt.h, cfg.innerRadius);
       ctx.strokeStyle = COLORS.replyInnerBorder;
+      ctx.lineWidth = 1;
       ctx.stroke();
       ctx.fillStyle = COLORS.replyInnerText;
       for (var k = 0; k < opt.lines.length; k++) {
@@ -1171,31 +1449,38 @@
   function drawStoryPanel(ctx, node, cfg) {
     var rel = node.rel;
 
-    // 卡片背景（浅粉渐变）
-    var gradient = ctx.createLinearGradient(0, node.y, 0, node.y + node.h);
+    // 卡片背景（浅粉渐变）+ 柔和投影
+    var gradient = ctx.createLinearGradient(node.x, node.y, node.x + node.w, node.y + node.h);
     gradient.addColorStop(0, COLORS.storyPanelFrom);
     gradient.addColorStop(1, COLORS.storyPanelTo);
+    ctx.save();
+    ctx.shadowColor = 'rgba(224, 140, 165, 0.20)';
+    ctx.shadowBlur = 6;
+    ctx.shadowOffsetY = 2;
     roundRectPath(ctx, node.x, node.y, node.w, node.h, 10);
     ctx.fillStyle = gradient;
     ctx.fill();
+    ctx.restore();
     ctx.strokeStyle = COLORS.storyBorder;
     ctx.lineWidth = 1;
     ctx.stroke();
 
-    // 右上角心形水印（超出卡片的部分被裁剪）
+    // 右侧大心形水印（占据卡片右半部分，超出卡片的部分被裁剪）
     ctx.save();
     roundRectPath(ctx, node.x, node.y, node.w, node.h, 10);
     ctx.clip();
-    heartPath(ctx, node.x + node.w - 62, node.y - 20, 100, 92);
+    var heartW = Math.max(96, Math.min(200, node.w * 0.5));
+    var heartH = Math.max(96, node.h * 1.25);
+    heartPath(ctx, node.x + node.w - heartW * 0.9, node.y - (heartH - node.h) / 2, heartW, heartH);
     ctx.fillStyle = COLORS.storyHeart;
-    ctx.globalAlpha = 0.85;
+    ctx.globalAlpha = 1;
     ctx.fill();
     ctx.restore();
 
     // 标题：粉色竖条 + 深灰色文字
     var barX = node.x + cfg.panelPad + 2;
     var labelCy = node.y + rel.labelY + cfg.storyLabelHeight / 2;
-    roundRectPath(ctx, barX, labelCy - 6, 3, 12, 1.5);
+    roundRectPath(ctx, barX, labelCy - 8, 4, 16, 2);
     ctx.fillStyle = COLORS.storyBar;
     ctx.fill();
     ctx.font = cfg.fontStoryLabel;
@@ -1215,16 +1500,21 @@
     ctx.lineWidth = 1;
     ctx.stroke();
 
-    // 粉色按钮（5_0 参考图：轻微上浅下深的竖向渐变）
+    // 粉色按钮（参考图：玫粉渐变 + 柔和投影）
     var btnX = node.x + rel.btnX;
     var btnY = node.y + rel.btnY;
     var btnGrad = ctx.createLinearGradient(0, btnY, 0, btnY + rel.btnH);
-    btnGrad.addColorStop(0, '#FFA2B2');
-    btnGrad.addColorStop(0.6, COLORS.storyBtn);
-    btnGrad.addColorStop(1, '#FB8A9D');
+    btnGrad.addColorStop(0, '#FF98AA');
+    btnGrad.addColorStop(0.5, COLORS.storyBtn);
+    btnGrad.addColorStop(1, '#FF8FA6');
+    ctx.save();
+    ctx.shadowColor = 'rgba(196, 92, 124, 0.24)';
+    ctx.shadowBlur = 5;
+    ctx.shadowOffsetY = 2;
     roundRectPath(ctx, btnX, btnY, rel.btnW, rel.btnH, cfg.storyButtonRadius);
     ctx.fillStyle = btnGrad;
     ctx.fill();
+    ctx.restore();
 
     // 白色按钮文字（居中）
     ctx.font = cfg.fontStoryBtn;

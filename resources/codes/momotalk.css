@@ -506,6 +506,12 @@ body {
     max-width: 100%;
 }
 .msg-box.sensei .msg-bubble { background: var(--sensei-bubble); }
+/* AI 聊天开启时，气泡里「（）」内的描述文字：细斜体 */
+.paren-italic {
+    font-style: italic;
+    font-weight: 300;
+    font-size: 0.88em;
+}
 
 /* 信息盒子里的第一个气泡带一个小尖角（指向头像一侧），后续气泡不带 */
 .msg-box.student .box-items > .msg-item:first-child .msg-bubble,
@@ -691,17 +697,22 @@ body {
     padding: 2px 10px;
     color: #2b2b2b;
     font-size: 12px;
+    font-weight: 360;
     line-height: 1.55;
     text-align: center;
 }
 .narration2 {
-    display: inline-block;
-    max-width: min(300px, 82%);
+    /* 灰底旁白：通栏条，横贯聊天内容区域（左右保留页面内边距） */
+    display: block;
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
     padding: 8px 14px;
     background: #dde6e5;
     border-radius: 8px;
     color: #1a1a1a;
-    font-size: 13px;
+    font-size: 14px;
+    font-weight: 360;
     line-height: 1.5;
     text-align: center;
 }
@@ -769,6 +780,8 @@ body {
     transition: 0.2s;
     flex-shrink: 0;
 }
+.role-switch.locked { opacity: 0.55; cursor: not-allowed; }
+.role-switch.locked:active { transform: none; }
 .role-switch.sensei {
     color: #d85c76;
     border-color: #ffc1cc;
@@ -1041,12 +1054,39 @@ body {
     min-width: 0;
     flex: 1;
 }
+.dev-tag-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
 .dev-tag {
     font-size: 11px;
     color: var(--momotalk-pink); /* 统一粉色 */
     font-weight: 600;
     letter-spacing: 1px;
 }
+.more-star-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-left: auto;
+    height: 24px;
+    padding: 0 9px;
+    border-radius: 999px;
+    border: 1px solid #f0b8c6;
+    background: #fff4f7;
+    color: #d9647e;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+.more-star-btn:active { opacity: 0.7; }
 .dev-name {
     font-size: 16px;
     font-weight: 600;
@@ -1227,6 +1267,73 @@ textarea.modal-input {
 .modal-btn.cancel { background: #f0f0f0; color: #666; }
 .modal-btn.confirm { background: var(--momotalk-pink); color: #fff; }
 .modal-btn.danger { background: #ff4d4f; color: #fff; }
+
+/* 节日 / 生日庆祝弹窗：更隆重的窗口与祝福 */
+.modal-overlay.celebration-modal { padding: 24px; }
+.modal-overlay.celebration-modal .modal-content {
+    max-width: 480px;
+    padding: 30px 28px 24px;
+    border-radius: 22px;
+    border: 1px solid #ffe1e8;
+    background: linear-gradient(180deg, #fff8fa 0%, #ffffff 50%, #fff4f7 100%);
+    box-shadow: 0 24px 60px rgba(232, 137, 156, 0.28), 0 4px 18px rgba(0, 0, 0, 0.06);
+}
+.modal-overlay.celebration-modal .modal-title {
+    font-size: 20px;
+    font-weight: 800;
+    color: #d9647e;
+    letter-spacing: 1.5px;
+    margin-bottom: 18px;
+}
+.celebration-body { text-align: center; padding: 6px 4px 2px; }
+.celebration-greeting {
+    font-size: 28px;
+    font-weight: 800;
+    color: #e8899c;
+    line-height: 1.45;
+    letter-spacing: 0.5px;
+    text-shadow: 0 2px 0 rgba(255, 255, 255, 0.85);
+}
+.celebration-birthday-text {
+    font-size: 19px;
+    color: #3f3f46;
+    line-height: 1.9;
+    font-weight: 500;
+}
+.celebration-name {
+    font-size: 1.55em;
+    font-weight: 900;
+    color: #e8899c;
+    padding: 0 4px;
+    line-height: 1.2;
+}
+.celebration-ornament {
+    margin: 12px auto 2px;
+    font-size: 12px;
+    color: #f2b6c4;
+    letter-spacing: 6px;
+    user-select: none;
+}
+.celebration-blessing {
+    margin: 12px auto 0;
+    padding: 14px 18px;
+    font-size: 16px;
+    line-height: 1.9;
+    color: #6f5a62;
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px dashed #f3c9d4;
+    border-radius: 14px;
+    max-width: 100%;
+}
+.modal-overlay.celebration-modal .modal-actions { margin-top: 16px; }
+.modal-overlay.celebration-modal .modal-btn { padding: 12px 0; font-size: 15px; border-radius: 11px; }
+@media (max-width: 360px) {
+    .modal-overlay.celebration-modal { padding: 14px; }
+    .modal-overlay.celebration-modal .modal-content { padding: 24px 18px 18px; }
+    .celebration-greeting { font-size: 23px; }
+    .celebration-birthday-text { font-size: 17px; }
+    .celebration-blessing { font-size: 14px; padding: 12px 14px; }
+}
 
 /* ================= 学生选择器 ================= */
 .picker-wrap {
@@ -1990,6 +2097,12 @@ textarea.form-input { resize: vertical; min-height: 70px; line-height: 1.5; }
 .custom-id-value { font-weight: 600; color: var(--momotalk-pink); }
 .custom-add-btn { width: 100%; background: var(--momotalk-pink); color: #fff; }
 .custom-add-btn:active { opacity: 0.85; }
+.custom-add-row { display: flex; margin-bottom: 10px; }
+.custom-student-modal .custom-diff-block { margin-top: 12px; }
+.custom-agent-block { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #f0e0e5; }
+.custom-agent-block .ai-form-label { display: block; margin-bottom: 6px; font-size: 13px; color: #555; font-weight: 600; }
+.custom-agent-block textarea { width: 100%; min-height: 110px; resize: vertical; line-height: 1.6; font-size: 13px; box-sizing: border-box; }
+.custom-student-item .box-edit-op { flex-shrink: 0; }
 .custom-student-list { margin-top: 10px; border-top: 1px solid #f4f4f4; padding-top: 6px; }
 .custom-student-item { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #f6f6f6; }
 .custom-student-item:last-child { border-bottom: none; }
@@ -2535,6 +2648,26 @@ textarea.form-input { resize: vertical; min-height: 70px; line-height: 1.5; }
 }
 .ai-test-result.ok { color: #3a9b6a; }
 .ai-test-result.fail { color: #d85c76; }
+.ai-vision-state {
+    margin-top: 6px;
+    font-size: 12px;
+    color: #999;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-all;
+}
+.ai-vision-state.ok { color: #3a9b6a; }
+.ai-vision-state.fail { color: #d85c76; }
+.ai-row-vision {
+    font-size: 10px;
+    line-height: 1.5;
+    border-radius: 8px;
+    padding: 1px 6px;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+.ai-row-vision.ok { color: #2f8f60; background: #e9f7ef; }
+.ai-row-vision.off { color: #999; background: #f2f2f2; }
 .ai-confirm-text {
     font-size: 13px;
     color: #666;
@@ -2670,3 +2803,17 @@ textarea.form-input { resize: vertical; min-height: 70px; line-height: 1.5; }
 }
 .ai-retry-btn:active { opacity: 0.7; }
 .ai-retry-btn.danger { border-color: #eee; background: #fff; color: #999; }
+
+/* 更多栏「附加提示词」：已设置时在磁贴右上角显示小圆点 */
+.more-tile { position: relative; }
+.more-tile.has-extra::after {
+    content: '';
+    position: absolute;
+    top: 4px;
+    right: 14px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #e8899c;
+    box-shadow: 0 0 0 2px #fff;
+}

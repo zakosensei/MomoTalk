@@ -26,19 +26,34 @@
                       "name": "zako老师",
                       "role": "开发 / 设计 / 文案",
                       "avatar": "./resources/pictures/head.jpg",
-                      "url": "https://xhslink.cn/o/4bRFA2sZIFh"
+                      "url": "https://zakosensei.git.io//",
+                      "birthday": {
+                        "year": 2012,
+                        "month": 6,
+                        "day": 29
+                      }
                     },
                     {
                       "name": "一只鲸鱼",
                       "role": "股东",
                       "avatar": "./resources/pictures/yizhijingyu.jpg",
-                      "url": "https://v.kuaishou.com/nlfDtoVA"
+                      "url": "https://v.kuaishou.com/nlfDtoVA",
+                      "birthday": {
+                        "year": 2012,
+                        "month": 3,
+                        "day": 10
+                      }
                     },
                     {
                       "name": "傻傻の砂白",
                       "role": "股东",
                       "avatar": "./resources/pictures/shabai.jpg",
-                      "url": "https://space.bilibili.com/3546964918536967"
+                      "url": "https://space.bilibili.com/3546964918536967",
+                      "birthday": {
+                        "year": 2011,
+                        "month": 1,
+                        "day": 19
+                      }
                     }
                   ]
               },

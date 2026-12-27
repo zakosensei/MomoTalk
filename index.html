@@ -133,6 +133,12 @@
                         </span>
                         <span class="more-tile-label" id="more-label-narration2"></span>
                     </button>
+                    <button class="more-tile" data-action="extra" onclick="onMoreAction('extra')" title="">
+                        <span class="more-tile-icon">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8A2.5 2.5 0 0 1 17.5 16H11l-4.5 4v-4h0A2.5 2.5 0 0 1 4 13.5v-8Z" fill="none" stroke="#4c4c4c" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 8.2h8M8 11.2h5" fill="none" stroke="#4c4c4c" stroke-width="1.8" stroke-linecap="round"/></svg>
+                        </span>
+                        <span class="more-tile-label" id="more-label-extra"></span>
+                    </button>
                 </div>
                 <div class="emoji-panel" id="emoji-panel">
                     <div class="emoji-grid" id="emoji-grid"></div>
@@ -157,7 +163,13 @@
                 <div class="more-dev-card">
                     <img class="dev-avatar" id="developer-avatar" alt="" referrerpolicy="no-referrer" style="display:none;">
                     <div class="dev-info">
-                        <div class="dev-tag" id="dev-tag"></div>
+                        <div class="dev-tag-row">
+                            <div class="dev-tag" id="dev-tag"></div>
+                            <a class="more-star-btn" id="more-star-btn" href="https://github.com/zakosensei/MomoTalk/tree/main"
+                               target="_blank" rel="noopener noreferrer" title="给个Star">
+                                <span id="more-star-label">给个Star</span>
+                            </a>
+                        </div>
                         <div class="dev-name" id="developer-name"></div>
                         <a class="dev-link" id="developer-link" href="#" target="_blank" rel="noopener noreferrer" style="display:none;"></a>
                     </div>
@@ -258,47 +270,8 @@
             <div id="more-students" class="more-panel">
                 <div class="about-card">
                     <div class="about-section-title" id="custom-student-title"></div>
-                    <div class="custom-student-form">
-                        <button type="button" class="custom-avatar-picker" id="custom-avatar-picker" onclick="document.getElementById('custom-avatar-file').click()" title="上传头像">
-                            <img id="custom-avatar-preview" alt="" style="display:none">
-                            <span id="custom-avatar-plus">＋</span>
-                        </button>
-                        <div class="custom-student-fields">
-                            <input type="text" class="form-input" id="custom-student-name" maxlength="20" autocomplete="off">
-                            <div class="custom-id-row">
-                                <span class="custom-id-label" id="custom-id-label"></span>
-                                <span class="custom-id-value" id="custom-student-id"></span>
-                            </div>
-                            <label class="ai-toggle-row" for="custom-ai-chat" style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:#666;cursor:pointer;padding:2px 0;">
-                                <input type="checkbox" id="custom-ai-chat">
-                                <span id="custom-ai-chat-label"></span>
-                            </label>
-                            <button type="button" class="box-action-btn custom-add-btn" id="custom-add-btn" onclick="addCustomStudent()"></button>
-                        </div>
-                    </div>
-                    <input type="file" id="custom-avatar-file" accept="image/*" style="display:none" onchange="onCustomAvatarFile(event)">
-                    <div class="custom-diff-block">
-                        <div class="custom-diff-head">
-                            <span class="custom-diff-title" id="custom-diff-title"></span>
-                            <button type="button" class="small-action-btn" id="custom-diff-pick" onclick="pickCustomDiffFolder()"></button>
-                            <button type="button" class="small-action-btn danger" id="custom-diff-clear" onclick="clearPendingCustomDiffs()" style="display:none"></button>
-                        </div>
-                        <div class="setting-hint" id="custom-diff-hint"></div>
-                        <div class="custom-diff-range">
-                            <span class="custom-diff-range-label" id="custom-diff-range-label"></span>
-                            <span class="custom-diff-start-fixed" id="custom-diff-start-fixed" title="编号固定从 001 开始">001</span>
-                            <!-- 起始编号固定为 1，仅保留隐藏字段供逻辑/测试读取 -->
-                            <input type="hidden" id="custom-diff-start" value="1" min="1">
-                            <span class="custom-diff-dash">–</span>
-                            <input type="number" class="custom-diff-num" id="custom-diff-end" min="1" step="1"
-                                   inputmode="numeric" placeholder="n" oninput="onDiffRangeInput()" onchange="onDiffRangeInput(true)">
-                            <span class="custom-diff-detected" id="custom-diff-detected"></span>
-                        </div>
-                        <div class="custom-diff-range-hint" id="custom-diff-range-hint"></div>
-                        <div class="custom-diff-preview" id="custom-diff-preview"></div>
-                        <!-- 不设 accept：部分 Chromium/系统文件对话框会用 accept 过滤目录，
-                             导致「选择文件夹」按钮变灰或选不出文件；实际格式由 onCustomDiffFiles 的编号正则过滤 -->
-                        <input type="file" id="custom-diff-files" webkitdirectory directory multiple style="display:none" onchange="onCustomDiffFiles(event)">
+                    <div class="custom-add-row">
+                        <button type="button" class="box-action-btn custom-add-btn" id="custom-add-btn" onclick="openCustomStudentModal()"></button>
                     </div>
                     <div class="custom-student-list" id="custom-student-list"></div>
                     <div class="custom-zip-actions">
@@ -369,6 +342,7 @@
 <script src="./resources/codes/chat_screenshot.js"></script>
 <script src="./resources/codes/zip.js"></script>
 <script src="./resources/codes/ai_chat.js"></script>
+<script src="./resources/codes/celebrations.js"></script>
 <script>
 'use strict';
 const DATAS_URL = './resources/datas/running_datas.json';
@@ -440,6 +414,31 @@ let currentRole = 'sensei';
 let currentSpeakerId = null;
 // 群聊合成学生 id 段：自定义学生从 900000 起，这里用 800000 段，避免冲突
 const GROUP_ID_BASE = 800000;
+// 群聊头像：圆底 + 白色三点聊天泡泡（列表头像位与聊天页头部共用），颜色可在长按菜单里修改
+const GROUP_DEFAULT_COLOR = '#e8899c';
+function normalizeGroupColor(raw) {
+    const s = String(raw == null ? '' : raw).trim();
+    if (/^#[0-9a-fA-F]{6}$/.test(s)) return s.toLowerCase();
+    if (/^#[0-9a-fA-F]{3}$/.test(s)) {
+        return ('#' + s[1] + s[1] + s[2] + s[2] + s[3] + s[3]).toLowerCase();
+    }
+    return GROUP_DEFAULT_COLOR;
+}
+const groupAvatarCache = Object.create(null);
+function groupAvatarIcon(color) {
+    const c = normalizeGroupColor(color);
+    if (groupAvatarCache[c]) return groupAvatarCache[c];
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">' +
+        '<rect width="96" height="96" rx="48" fill="' + c + '"/>' +
+        '<path d="M48 22C31.4 22 18 33.6 18 48c0 7.4 3.4 14.1 8.9 19L22 78l12.4-6.2c4.1 1.4 8.6 2.2 13.6 2.2 16.6 0 30-11.6 30-26S64.6 22 48 22Z" fill="#fff"/>' +
+        '<circle cx="37" cy="48" r="4.2" fill="' + c + '"/>' +
+        '<circle cx="48" cy="48" r="4.2" fill="' + c + '"/>' +
+        '<circle cx="59" cy="48" r="4.2" fill="' + c + '"/>' +
+        '</svg>';
+    const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    groupAvatarCache[c] = url;
+    return url;
+}
 let searchQuery = '';
 let longPressFired = false;
 let pressTimer = null;
@@ -758,6 +757,7 @@ function fillStaticTexts() {
     set('nav-messages', T('navMessages', null, '消息'));
     set('nav-more', T('navMore', null, '更多'));
     set('more-header-title', T('moreTitle', null, '更多'));
+    set('more-star-label', T('moreStar', null, '给个Star'));
     set('loading-text', T('loadingLibrary', null, '正在读取学生资料…'));
     set('dev-tag', T('developerTag', null, '开发者'));
     set('donate-entry', T('donateEntry', null, '赞赏 · Buy me a coffee'));
@@ -788,7 +788,7 @@ function fillStaticTexts() {
     set('anim-time-hint', T('animTimeHint', null, '播放时，学生发送信息前会显示三个点的打字动画，时长即这里的动画时间（700ms~2000ms）。'));
     set('anim-preview-title', T('animPreviewTitle', null, '动画预览'));
     set('anim-preview-hint', T('animPreviewHint', null, '预览：三个点轮流变小。'));
-    set('custom-student-title', T('customStudentTitle', null, '添加自定义学生'));
+    set('custom-student-title', T('customStudentsTitle', null, '自定义学生'));
     set('custom-id-label', T('customStudentIdLabel', null, '唯一编号：'));
     set('custom-add-btn', T('customStudentAddBtn', null, '＋ 添加学生'));
     set('custom-ai-chat-label', T('aiChatEnableLabel', null, 'AI Chat（创建后由 AI 扮演学生回复）'));
@@ -829,6 +829,7 @@ function fillStaticTexts() {
     set('more-label-story', T('moreStory', null, '好感故事'));
     set('more-label-narration1', T('moreNarration1', null, '旁白1'));
     set('more-label-narration2', T('moreNarration2', null, '旁白2'));
+    set('more-label-extra', T('moreExtraPrompt', null, '附加提示词'));
     const moreBtn = document.getElementById('btn-more');
     if (moreBtn) moreBtn.title = T('morePanelTitle', null, '更多');
 }
@@ -1460,6 +1461,7 @@ function normalizeCustomStudents(raw) {
             id: id,
             name: name,
             avatar: pickString(item.avatar),
+            agent: normalizeCustomAgent(item.agent != null ? item.agent : item.prompt),
             diffs: diffs,
             diffRange: diffRange
         });
@@ -1507,6 +1509,7 @@ function customStudentToLibraryItem(rec) {
         gallery: gallery,
         skinName: '',
         custom: true,
+        agent: rec.agent || '',
         diffRange: rec.diffRange || null,
         searchText: name.toLowerCase()
     };
@@ -1560,7 +1563,8 @@ function groupLibraryItem(entry) {
         skinIndex: -1,
         displayName: name,
         shortName: name,
-        avatar: first ? first.avatar : '',
+        // 群聊头像使用可自定义颜色的「三点聊天泡泡」图标，不再借用第一位成员的立绘
+        avatar: groupAvatarIcon(entry.groupColor),
         introduction: '',
         familyName: {},
         givenName: {},
@@ -1911,6 +1915,174 @@ function pickCustomDiffFolder() {
     fallback.click();
 }
 
+/* ---------- 自定义学生：提示词（agent，≤600 字，可上传 .txt） ---------- */
+
+const CUSTOM_AGENT_MAX = 600;
+
+function normalizeCustomAgent(raw) {
+    const s = String(raw == null ? '' : raw).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').trim();
+    return Array.from(s).slice(0, CUSTOM_AGENT_MAX).join('');
+}
+
+function customAgentFieldHtml(value) {
+    const cur = normalizeCustomAgent(value || '');
+    const count = Array.from(cur).length;
+    return `<div class="custom-agent-block">
+        <label class="ai-form-label" for="custom-agent-input">${escapeHtml(T('customAgentLabel', null, '角色提示词（选填，最多 600 字）'))}</label>
+        <textarea class="modal-input" id="custom-agent-input" rows="5" maxlength="${CUSTOM_AGENT_MAX}"
+            placeholder="${escapeHtml(T('customAgentPlaceholder', null, '写下这名学生的性格、说话方式、背景设定等；也可以上传 .txt 文件自动填入。'))}"
+            oninput="updateCustomAgentCount()">${escapeHtml(cur)}</textarea>
+        <div class="setting-hint" style="display:flex;justify-content:space-between;gap:10px;margin-top:5px;">
+            <span>${escapeHtml(T('customAgentHint', null, '可直接填写，或上传 .txt 格式的 agent 文件（最多 600 字）'))}</span>
+            <span id="custom-agent-count">${count}/${CUSTOM_AGENT_MAX}</span>
+        </div>
+        <div class="ai-inline-row">
+            <button type="button" class="ai-inline-btn" onclick="pickCustomAgentFile()">${escapeHtml(T('customAgentUpload', null, '上传 .txt 文件'))}</button>
+            <button type="button" class="ai-inline-btn" onclick="clearCustomAgentInput()">${escapeHtml(T('customAgentClear', null, '清空'))}</button>
+        </div>
+        <input type="file" id="custom-agent-file" accept=".txt,text/plain" style="display:none" onchange="onCustomAgentFile(event)">
+    </div>`;
+}
+
+function updateCustomAgentCount() {
+    const ta = document.getElementById('custom-agent-input');
+    const count = document.getElementById('custom-agent-count');
+    if (!ta || !count) return;
+    const len = Array.from(String(ta.value || '')).length;
+    count.textContent = len + '/' + CUSTOM_AGENT_MAX;
+}
+
+function clearCustomAgentInput() {
+    const ta = document.getElementById('custom-agent-input');
+    if (ta) ta.value = '';
+    updateCustomAgentCount();
+}
+
+function pickCustomAgentFile() {
+    const input = document.getElementById('custom-agent-file');
+    if (!input) return;
+    input.value = '';
+    input.click();
+}
+
+function onCustomAgentFile(event) {
+    const input = event && event.target;
+    const file = input && input.files && input.files[0];
+    if (input) input.value = '';
+    if (!file) return;
+    if (!/\.txt$/i.test(file.name || '')) {
+        showToast(T('customAgentFileInvalid', null, '请选择 .txt 格式的提示词文件'));
+        return;
+    }
+    const reader = new FileReader();
+    reader.onload = e => {
+        const raw = String((e && e.target && e.target.result) || '');
+        const truncated = Array.from(raw.replace(/\r\n?/g, '\n').trim()).length > CUSTOM_AGENT_MAX;
+        const val = normalizeCustomAgent(raw);
+        const ta = document.getElementById('custom-agent-input');
+        if (ta) ta.value = val;
+        updateCustomAgentCount();
+        if (truncated) showToast(T('customAgentTruncated', null, '提示词超过 600 字，已截断为 600 字'));
+        else showToast(T('customAgentLoaded', null, '已读取提示词文件'));
+    };
+    reader.onerror = () => showToast(T('customAgentReadFail', null, '提示词文件读取失败'));
+    reader.readAsText(file, 'utf-8');
+}
+
+function customStudentModalHtml() {
+    return `<div class="custom-student-modal">
+        <div class="custom-student-form">
+            <button type="button" class="custom-avatar-picker" id="custom-avatar-picker"
+                    onclick="document.getElementById('custom-avatar-file').click()" title="${escapeHtml(T('customAvatarPick', null, '上传头像'))}">
+                <img id="custom-avatar-preview" alt="" style="display:none">
+                <span id="custom-avatar-plus">＋</span>
+            </button>
+            <div class="custom-student-fields">
+                <input type="text" class="form-input" id="custom-student-name" maxlength="20" autocomplete="off"
+                       placeholder="${escapeHtml(T('customStudentNamePlaceholder', null, '学生姓名'))}">
+                <div class="custom-id-row">
+                    <span class="custom-id-label" id="custom-id-label">${escapeHtml(T('customStudentIdLabel', null, '唯一编号：'))}</span>
+                    <span class="custom-id-value" id="custom-student-id"></span>
+                </div>
+                <label class="ai-toggle-row" for="custom-ai-chat" style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:#666;cursor:pointer;padding:2px 0;">
+                    <input type="checkbox" id="custom-ai-chat">
+                    <span id="custom-ai-chat-label">${escapeHtml(T('aiChatEnableLabel', null, 'AI Chat（创建后由 AI 扮演学生回复）'))}</span>
+                </label>
+            </div>
+        </div>
+        <input type="file" id="custom-avatar-file" accept="image/*" style="display:none" onchange="onCustomAvatarFile(event)">
+        ${customAgentFieldHtml('')}
+        <div class="custom-diff-block">
+            <div class="custom-diff-head">
+                <span class="custom-diff-title" id="custom-diff-title">${escapeHtml(T('customDiffTitle', null, '表情差分'))}</span>
+                <button type="button" class="small-action-btn" id="custom-diff-pick" onclick="pickCustomDiffFolder()">${escapeHtml(T('customDiffPick', null, '选择差分文件夹'))}</button>
+                <button type="button" class="small-action-btn danger" id="custom-diff-clear" onclick="clearPendingCustomDiffs()" style="display:none;">${escapeHtml(T('customDiffClear', null, '清空差分'))}</button>
+            </div>
+            <div class="setting-hint" id="custom-diff-hint">${escapeHtml(T('customDiffHint', null, '文件夹结构：学生姓名/001.jpg … xxx.jpg（三位编号，必须从 001 开始，支持 jpg / png / webp）'))}</div>
+            <div class="custom-diff-range">
+                <span class="custom-diff-range-label" id="custom-diff-range-label">${escapeHtml(T('customDiffRangeLabel', null, '编号范围'))}</span>
+                <span class="custom-diff-start-fixed" id="custom-diff-start-fixed" title="编号固定从 001 开始">001</span>
+                <!-- 起始编号固定为 1，仅保留隐藏字段供逻辑/测试读取 -->
+                <input type="hidden" id="custom-diff-start" value="1" min="1">
+                <span class="custom-diff-dash">–</span>
+                <input type="number" class="custom-diff-num" id="custom-diff-end" min="1" step="1"
+                       inputmode="numeric" placeholder="n" oninput="onDiffRangeInput()" onchange="onDiffRangeInput(true)">
+                <span class="custom-diff-detected" id="custom-diff-detected"></span>
+            </div>
+            <div class="custom-diff-range-hint" id="custom-diff-range-hint"></div>
+            <div class="custom-diff-preview" id="custom-diff-preview"></div>
+            <!-- 不设 accept：部分 Chromium/系统文件对话框会用 accept 过滤目录，
+                 导致「选择文件夹」按钮变灰或选不出文件；实际格式由 onCustomDiffFiles 的编号正则过滤 -->
+            <input type="file" id="custom-diff-files" webkitdirectory directory multiple style="display:none" onchange="onCustomDiffFiles(event)">
+        </div>
+    </div>`;
+}
+
+function openCustomStudentModal() {
+    if (!libraryReady) {
+        showToast(T('notReadyTitle', null, '提示') + '：' + T('notReadyBody', null, '学生资料尚未加载完成，请稍候。'));
+        return;
+    }
+    // 重新打开时清掉上次残留的头像 / 差分以及仍在读取中的任务
+    pendingCustomDiffs = [];
+    pendingCustomAvatar = '';
+    diffLoadSeq++;
+    showModal(T('customStudentTitle', null, '添加自定义学生'), customStudentModalHtml(), [
+        { text: T('manageCancel', null, '取消'), class: 'cancel', onClick: closeModal },
+        { text: T('customStudentAddBtn', null, '＋ 添加学生'), class: 'confirm', onClick: () => addCustomStudent() }
+    ]);
+    resetCustomAvatarPreview();
+    clearPendingCustomDiffs();
+    updateCustomStudentIdDisplay();
+    updateCustomAgentCount();
+    onDiffRangeInput();
+    setTimeout(() => {
+        const el = document.getElementById('custom-student-name');
+        if (el && modalEl.classList.contains('active')) el.focus();
+    }, 60);
+}
+
+function openCustomAgentEditor(id) {
+    const rec = customStudents.find(s => s.id === Number(id));
+    if (!rec) return;
+    showModal(T('customAgentEditTitle', { name: rec.name }, '编辑提示词 · {name}'), customAgentFieldHtml(rec.agent || ''), [
+        { text: T('manageCancel', null, '取消'), class: 'cancel', onClick: closeModal },
+        {
+            text: T('manageSave', null, '保存'), class: 'confirm',
+            onClick: () => {
+                const ta = document.getElementById('custom-agent-input');
+                rec.agent = normalizeCustomAgent(ta ? ta.value : '');
+                if (!saveCustomStudents()) return;
+                mergeCustomStudentsIntoLibrary();
+                renderCustomStudentsUI();
+                closeModal();
+                showToast(T('customAgentSaved', null, '提示词已保存'));
+            }
+        }
+    ]);
+    updateCustomAgentCount();
+}
+
 function addCustomStudent() {
     if (!libraryReady) {
         showToast(T('notReadyTitle', null, '提示') + '：' + T('notReadyBody', null, '学生资料尚未加载完成，请稍候。'));
@@ -1922,6 +2094,8 @@ function addCustomStudent() {
         showToast(T('customStudentNameRequired', null, '请输入学生姓名'));
         return;
     }
+    const agentInput = document.getElementById('custom-agent-input');
+    const agent = normalizeCustomAgent(agentInput ? agentInput.value : '');
 
     // 表情差分：必须给出编号范围（0-n），只保留范围内的图片
     let diffs = [];
@@ -1962,6 +2136,7 @@ function addCustomStudent() {
         id: id,
         name: name,
         avatar: pendingCustomAvatar || '',
+        agent: agent,
         diffs: diffs,
         diffRange: diffRange
     };
@@ -1976,8 +2151,10 @@ function addCustomStudent() {
     addStudentToMyList(id, !!(customAiBox && customAiBox.checked));
     if (customAiBox) customAiBox.checked = false;
     if (nameInput) nameInput.value = '';
+    if (agentInput) agentInput.value = '';
     resetCustomAvatarPreview();
     clearPendingCustomDiffs();
+    closeModal();
     renderContactList();
     renderCustomStudentsUI();
     showToast(T('customStudentAdded', { name: name }, '已添加学生：{name}'));
@@ -2000,6 +2177,7 @@ function deleteCustomStudent(id) {
             removedChatIds.forEach(cid => {
                 delete chats[cid];
                 delete progressMap[cid];
+                delete aiPendingItems[cid];
             });
             saveChats();
             saveProgressMap();
@@ -2025,6 +2203,9 @@ function renderCustomStudentsUI() {
                             { start: padDiffNum(range.start), end: padDiffNum(range.end) },
                             '（{start}-{end}）') : ''));
                 }
+                if (rec.agent) {
+                    metaParts.push(T('customAgentCount', { n: Array.from(rec.agent).length }, '提示词 {n} 字'));
+                }
                 return `<div class="custom-student-item">
                     <img class="custom-student-avatar" src="${escapeHtml(avatar)}"
                          data-fallback="${escapeHtml(fallbackAvatar(rec.name))}" referrerpolicy="no-referrer" alt="">
@@ -2032,6 +2213,7 @@ function renderCustomStudentsUI() {
                         <div class="custom-student-name">${escapeHtml(rec.name)}</div>
                         <div class="custom-student-code">${escapeHtml(metaParts.join(' · '))}</div>
                     </div>
+                    <button type="button" class="box-edit-op" data-agent-custom="${rec.id}">${escapeHtml(T('customAgentEdit', null, '提示词'))}</button>
                     <button type="button" class="box-edit-op" data-export-custom="${rec.id}">${escapeHtml(T('customStudentExportZip', null, '导出'))}</button>
                     <button type="button" class="box-edit-op danger" data-delete-custom="${rec.id}">${escapeHtml(T('itemDelete', null, '删除'))}</button>
                 </div>`;
@@ -2041,6 +2223,9 @@ function renderCustomStudentsUI() {
             });
             list.querySelectorAll('[data-export-custom]').forEach(btn => {
                 btn.addEventListener('click', () => exportCustomStudent(Number(btn.dataset.exportCustom)));
+            });
+            list.querySelectorAll('[data-agent-custom]').forEach(btn => {
+                btn.addEventListener('click', () => openCustomAgentEditor(Number(btn.dataset.agentCustom)));
             });
         }
     }
@@ -2084,7 +2269,7 @@ async function exportCustomStudentsZip(list, filename) {
         const metas = [];
         list.forEach(rec => {
             const folder = diffFolderName(rec.name);
-            const meta = { name: rec.name, avatarPath: '', diffs: [], diffRange: rec.diffRange || null };
+            const meta = { name: rec.name, avatarPath: '', agent: rec.agent || '', diffs: [], diffRange: rec.diffRange || null };
             if (rec.avatar && /^data:/i.test(rec.avatar)) {
                 const bytes = MomoZip.dataUrlToBytes(rec.avatar);
                 if (bytes && bytes.length) {
@@ -2240,15 +2425,17 @@ function importCustomStudentsZipFile(file) {
                 diffRange = { start: diffs[0].n, end: diffs[diffs.length - 1].n };
             }
 
+            const agent = normalizeCustomAgent(meta.agent != null ? meta.agent : meta.prompt);
             const exist = customStudents.find(s => s.name === name);
             if (exist) {
                 if (avatar) exist.avatar = avatar;
+                if (agent) exist.agent = agent;
                 if (diffs.length) exist.diffs = diffs;
                 if (diffRange) exist.diffRange = diffRange;
                 updated++;
             } else {
                 while (customStudents.some(s => s.id === nextId)) nextId++;
-                customStudents.push({ id: nextId, name: name, avatar: avatar || '', diffs: diffs, diffRange: diffRange });
+                customStudents.push({ id: nextId, name: name, avatar: avatar || '', agent: agent, diffs: diffs, diffRange: diffRange });
                 nextId++;
                 added++;
             }
@@ -2322,9 +2509,16 @@ async function loadLibrary() {
 
 const NOTE_MAX = 30;
 const TAG_MAX = 8;
+const EXTRA_PROMPT_MAX = 400;
 
 function groupsKey() { return (CONFIG.storage && CONFIG.storage.groupsKey) || 'momotalk_groups_v1'; }
 function progressKey() { return (CONFIG.storage && CONFIG.storage.progressKey) || 'momotalk_progress_v1'; }
+
+/** 附加提示词：最多 400 字，保留换行（发送时追加在角色设定之后） */
+function normalizeExtraPrompt(raw) {
+    const s = String(raw == null ? '' : raw).replace(/\r\n?/g, '\n').trim();
+    return Array.from(s).slice(0, EXTRA_PROMPT_MAX).join('');
+}
 
 function normalizeNote(raw) {
     const s = pickString(raw).replace(/\s+/g, ' ');
@@ -2851,6 +3045,7 @@ function showListContextMenu(chatId) {
         `<option value="${escapeHtml(g.id)}"${entry.groupId === g.id ? ' selected' : ''}>${escapeHtml(g.name)}</option>`
     ).join('');
     const mode = normalizeChatMode(entry.mode);
+    const isGroup = isGroupEntry(entry);
 
     const html = `
         <div style="font-size:13px;color:#888;margin-bottom:12px;text-align:center;">
@@ -2897,6 +3092,20 @@ function showListContextMenu(chatId) {
                     <span class="switch-track"></span>
                 </label>
             </div>
+            <div class="manage-row manage-row-inline">
+                <span class="manage-label">${escapeHtml(T('aiToggleLabel', null, 'AI Chat 回复'))}</span>
+                <label class="switch">
+                    <input type="checkbox" id="manage-ai" class="switch-input"${entry.ai ? ' checked' : ''}>
+                    <span class="switch-track"></span>
+                </label>
+            </div>
+            <div class="setting-hint" style="margin:-4px 0 10px;">${escapeHtml(T('aiToggleHint', null, '开启后由 AI 扮演学生回复；仅支持 AI 的学生生效，可在长按菜单里随时开关。'))}</div>
+            ${isGroup ? `<div class="manage-row manage-row-inline">
+                <span class="manage-label">${escapeHtml(T('groupIconColorLabel', null, '群聊图标颜色'))}</span>
+                <input type="color" id="manage-group-color" value="${escapeHtml(normalizeGroupColor(entry.groupColor))}"
+                       style="width:46px;height:30px;padding:2px;border:1px solid #eee;border-radius:8px;background:#fff;cursor:pointer;">
+            </div>
+            <div class="setting-hint" style="margin:-4px 0 10px;">${escapeHtml(T('groupIconColorHint', null, '点击色块可更换群聊头像的泡泡颜色。'))}</div>` : ''}
             <div class="manage-row">
                 <span class="manage-label">${escapeHtml(T('unreadPlaceholder', null, '未读'))}</span>
                 <input type="number" class="modal-input" id="set-unread-input"
@@ -2912,6 +3121,7 @@ function showListContextMenu(chatId) {
             text: T('manageClear', null, '清空记录'), class: 'danger',
             onClick: () => {
                 delete chats[chatId];
+                delete aiPendingItems[chatId];
                 entry.unread = 0; // 消息都清空了，未读角标不应该还留着
                 saveMyStudents();
                 saveChats();
@@ -2925,6 +3135,7 @@ function showListContextMenu(chatId) {
                 myStudents = myStudents.filter(s => s.id !== chatId);
                 delete chats[chatId];
                 delete progressMap[chatId];
+                delete aiPendingItems[chatId];
                 saveProgressMap();
                 saveMyStudents();
                 saveChats();
@@ -2941,6 +3152,8 @@ function showListContextMenu(chatId) {
                 const groupNewEl = document.getElementById('manage-group-new');
                 const modeEl = document.getElementById('manage-mode');
                 const pinnedEl = document.getElementById('manage-pinned');
+                const aiEl = document.getElementById('manage-ai');
+                const groupColorEl = document.getElementById('manage-group-color');
                 const unreadEl = document.getElementById('set-unread-input');
 
                 // 分组：选了「新建分组」时创建并归入
@@ -2968,6 +3181,32 @@ function showListContextMenu(chatId) {
                 entry.groupId = groupId;
                 entry.pinned = !!(pinnedEl && pinnedEl.checked);
 
+                // 长按菜单里开启 / 关闭 AI Chat
+                const wasAI = !!entry.ai;
+                const nowAI = !!(aiEl && aiEl.checked);
+                if (nowAI !== wasAI) {
+                    if (nowAI) {
+                        entry.ai = true;
+                    } else {
+                        delete entry.ai;
+                        // 关闭时取消尚未发出的 AI 等待与排队，消息保留在聊天里
+                        delete aiPendingItems[chatId];
+                        if (window.MomoAI && typeof window.MomoAI.cancelPendingForChat === 'function') {
+                            try { window.MomoAI.cancelPendingForChat(chatId); } catch (e) { /* ignore */ }
+                        }
+                    }
+                }
+                const aiChanged = nowAI !== wasAI;
+
+                // 群聊：更换头像图标颜色
+                if (isGroup && groupColorEl) {
+                    const nextColor = normalizeGroupColor(groupColorEl.value);
+                    if (nextColor !== normalizeGroupColor(entry.groupColor)) {
+                        entry.groupColor = nextColor;
+                        syncGroupLibraryItem(entry);
+                    }
+                }
+
                 const newMode = normalizeChatMode(modeEl ? modeEl.value : 'edit');
                 if (newMode !== normalizeChatMode(entry.mode)) {
                     entry.mode = newMode;
@@ -2986,6 +3225,11 @@ function showListContextMenu(chatId) {
                 normalizeChatOrder();
                 renderContactList();
                 closeModal();
+                if (aiChanged) {
+                    showToast(entry.ai
+                        ? T('aiChatEnabledToast', null, '已开启 AI Chat')
+                        : T('aiChatDisabledToast', null, '已关闭 AI Chat'));
+                }
                 if (entry.mode === 'play') {
                     showToast(T('playModeNoEdit', null, '播放模式不允许修改聊天内容'));
                 }
@@ -3413,6 +3657,7 @@ function newItem(type, data) {
         it.text = String(data.text == null ? '' : data.text);
     }
     if (type === 'image' || type === 'emoji') it.src = String(data.src == null ? '' : data.src);
+    if (data.aiDiff) it.aiDiff = true;
     return it;
 }
 
@@ -3486,6 +3731,7 @@ function normalizeItem(raw) {
         if (!src) return null;
         it.src = src;
     }
+    if (raw.aiDiff) it.aiDiff = true;
     return it;
 }
 
@@ -3572,7 +3818,7 @@ function getLastMsg(studentId) {
 function boxText(box) {
     if (!box || !Array.isArray(box.items) || !box.items.length) return '';
     const it = box.items[box.items.length - 1];
-    if (it.type === 'image') return T('imagePlaceholder', null, '[图片]');
+    if (it.type === 'image') return it.aiDiff ? T('diffPlaceholder', null, '[表情差分]') : T('imagePlaceholder', null, '[图片]');
     if (it.type === 'emoji') return T('emojiPlaceholder', null, '[表情]');
     if (it.type === 'reply') return getReplyOptions(it)[0] || T('replyTitle', null, '回复');
     if (it.type === 'story') return storyButtonText();
@@ -3581,7 +3827,7 @@ function boxText(box) {
 }
 
 function itemPreview(it) {
-    if (it.type === 'image') return T('imagePlaceholder', null, '[图片]');
+    if (it.type === 'image') return it.aiDiff ? T('diffPlaceholder', null, '[表情差分]') : T('imagePlaceholder', null, '[图片]');
     if (it.type === 'emoji') return T('emojiPlaceholder', null, '[表情]');
     if (it.type === 'reply') return getReplyOptions(it).join(' / ');
     if (it.type === 'story') return storyButtonText();
@@ -3718,6 +3964,18 @@ function openChat(chatId) {
     renderChat();
     applyChatModeUI();
     resetPlayButton();
+    updateExtraPromptTile();
+    // AI 回复异常时暂存的消息：重新打开该聊天时放回输入框
+    if (entry.aiDraft) {
+        const draftInput = document.getElementById('chat-input');
+        if (draftInput) {
+            draftInput.value = String(entry.aiDraft);
+            draftInput.style.height = 'auto';
+            draftInput.style.height = Math.min(draftInput.scrollHeight, 100) + 'px';
+        }
+        delete entry.aiDraft;
+        saveMyStudents();
+    }
 
     // 播放模式：打开聊天后立刻开始播放（有未播完的进度则接着播）
     if (isPlayChat(actualChatId)) {
@@ -3777,9 +4035,11 @@ function boxHtml(box) {
     const avatar = stu ? (stu.avatar || fallbackAvatar(stu.displayName)) : fallbackAvatar('?');
     const avatarFallback = stu ? fallbackAvatar(stu.displayName) : fallbackAvatar('?');
     const hasCard = (box.items || []).some(it => isCenterItemType(it.type));
+    // AI 聊天开启时：用户回复与 AI 回复气泡里的「（）」内容显示为细斜体
+    const aiChatOn = !!(currentEntry() && currentEntry().ai);
 
     const itemsHtml = (box.items || []).map(it =>
-        `<div class="msg-item" data-item-id="${escapeHtml(it.id)}">${itemHtml(it)}</div>`
+        `<div class="msg-item" data-item-id="${escapeHtml(it.id)}">${itemHtml(it, aiChatOn)}</div>`
     ).join('');
 
     const avatarHtml = isSensei ? '' :
@@ -3797,7 +4057,14 @@ function boxHtml(box) {
     </div>`;
 }
 
-function itemHtml(it) {
+/** 聊天气泡文字：AI 聊天开启时把「（）」（含半角括号）内容渲染成细斜体 */
+function chatBubbleTextHtml(text, italicParens) {
+    const safe = escapeHtml(text == null ? '' : text);
+    if (!italicParens) return safe;
+    return safe.replace(/（[^（）]*）|\([^()]*\)/g, m => `<span class="paren-italic">${m}</span>`);
+}
+
+function itemHtml(it, italicParens) {
     if (it.type === 'image') {
         return `<div class="msg-image-wrapper">
             <img class="msg-image" src="${escapeHtml(it.src)}" data-fallback="${escapeHtml(brokenImage())}"
@@ -3833,7 +4100,7 @@ function itemHtml(it) {
     if (it.type === 'narration1' || it.type === 'narration2') {
         return `<div class="narration ${it.type === 'narration2' ? 'narration2' : 'narration1'}">${escapeHtml(it.text || '')}</div>`;
     }
-    return `<div class="msg-bubble">${escapeHtml(it.text)}</div>`;
+    return `<div class="msg-bubble">${chatBubbleTextHtml(it.text, italicParens)}</div>`;
 }
 
 function renderChat() {
@@ -3889,6 +4156,12 @@ function isCurrentGroupChat() {
     return isGroupEntry(currentEntry());
 }
 
+/** 当前聊天是否开启了 AI Chat（用于身份锁定 / 禁止手动修改 / 成对删除等限制） */
+function isCurrentAIChatActive() {
+    const entry = currentEntry();
+    return !!(entry && entry.ai);
+}
+
 function currentGroupMembers() {
     return groupMembers(currentEntry());
 }
@@ -3932,6 +4205,10 @@ function onRolePickerOutside(e) {
 /** 群聊：左下角角色按钮改为上拉列表（老师 + 全部成员） */
 function openRolePicker() {
     if (playback) return;
+    if (isCurrentAIChatActive()) {
+        showToast(T('aiRoleLocked', null, 'AI 聊天中身份固定为老师，不能切换为学生'));
+        return;
+    }
     const entry = currentEntry();
     if (!isGroupEntry(entry)) return;
     closeRolePicker();
@@ -3978,6 +4255,10 @@ function openRolePicker() {
 
 function toggleRole() {
     if (playback) return;
+    if (isCurrentAIChatActive()) {
+        showToast(T('aiRoleLocked', null, 'AI 聊天中身份固定为老师，不能切换为学生'));
+        return;
+    }
     if (isCurrentGroupChat()) {
         openRolePicker();
         return;
@@ -3990,7 +4271,12 @@ function updateRoleUI() {
     const sw = document.getElementById('role-switch');
     const txt = document.getElementById('role-text');
     if (!sw || !txt) return;
+    const aiLocked = isCurrentAIChatActive();
+    if (aiLocked) currentRole = 'sensei';   // AI 聊天中固定为老师身份
     sw.classList.remove('sensei', 'student');
+    sw.classList.toggle('locked', aiLocked);
+    sw.setAttribute('aria-disabled', String(aiLocked));
+    sw.title = aiLocked ? T('aiRoleLocked', null, 'AI 聊天中身份固定为老师，不能切换为学生') : '';
     if (currentRole === 'sensei') {
         sw.classList.add('sensei');
         txt.textContent = T('roleSensei', null, '老师');
@@ -4010,15 +4296,29 @@ function refreshMoreTilesForRole() {
     const tiles = document.getElementById('more-tiles');
     if (!tiles) return;
     const isSensei = currentRole === 'sensei';
+    const aiLocked = isCurrentAIChatActive();
+    const storyReplyTip = T('aiChatNoStoryReply', null, 'AI 聊天中不允许发送好感故事、回复框');
 
     ['reply', 'story'].forEach(action => {
         const tile = tiles.querySelector('.more-tile[data-action="' + action + '"]');
         if (!tile) return;
-        tile.classList.toggle('disabled', !isSensei);
-        tile.setAttribute('aria-disabled', String(!isSensei));
-        tile.title = !isSensei
-            ? T('onlySenseiTip', null, '只有老师可以发送')
-            : T(action === 'reply' ? 'moreReply' : 'moreStory', null, action === 'reply' ? '回复框' : '好感故事');
+        const disabled = !isSensei || aiLocked;
+        tile.classList.toggle('disabled', disabled);
+        tile.setAttribute('aria-disabled', String(disabled));
+        tile.title = aiLocked
+            ? storyReplyTip
+            : (!isSensei
+                ? T('onlySenseiTip', null, '只有老师可以发送')
+                : T(action === 'reply' ? 'moreReply' : 'moreStory', null, action === 'reply' ? '回复框' : '好感故事'));
+    });
+
+    // 旁白在 AI 聊天中允许发送（会一并发送给 AI 作为剧情上下文）
+    ['narration1', 'narration2'].forEach(action => {
+        const tile = tiles.querySelector('.more-tile[data-action="' + action + '"]');
+        if (!tile) return;
+        tile.classList.remove('disabled');
+        tile.setAttribute('aria-disabled', 'false');
+        tile.title = T(action === 'narration1' ? 'moreNarration1' : 'moreNarration2', null, action === 'narration1' ? '旁白1' : '旁白2');
     });
 
     let diffTile = tiles.querySelector('.more-tile[data-action="diff"]');
@@ -4057,17 +4357,25 @@ function commitSendText(text, append) {
     if (append && boxes.length && !canAppendToBox(boxes[boxes.length - 1])) {
         append = false;
     }
+    let targetBox = null;
+    let targetItem = null;
     if (append && boxes.length) {
         const box = boxes[boxes.length - 1];
-        box.items.push(newItem('text', { text: text }));
+        targetItem = newItem('text', { text: text });
+        box.items.push(targetItem);
         box.time = now();
+        targetBox = box;
     } else {
         const box = emptyBox(currentRole, currentSpeakerStudentId());
-        box.items.push(newItem('text', { text: text }));
+        targetItem = newItem('text', { text: text });
+        box.items.push(targetItem);
         boxes.push(box);
+        targetBox = box;
     }
     saveChats();
     renderChat();
+    // 记录这条用户消息：若 AI 回复异常，会把它原样放回输入框等待重新发送
+    if (aiShouldReply()) trackAIPendingItem(currentStudentId, targetBox, targetItem);
     triggerAIReply();
 }
 
@@ -4195,6 +4503,10 @@ function toggleMorePanel(ev) {
 
 function onMoreAction(action) {
     if (!currentStudentId || playback) return;
+    if (isCurrentAIChatActive() && (action === 'reply' || action === 'story')) {
+        showToast(T('aiChatNoStoryReply', null, 'AI 聊天中不允许发送好感故事、回复框'));
+        return;
+    }
     const panel = document.getElementById('more-panel');
     if (action === 'emoji') {
         if (!panel.classList.contains('open')) {
@@ -4238,6 +4550,77 @@ function onMoreAction(action) {
         openDiffPicker();
         return;
     }
+    if (action === 'extra') {
+        openExtraPromptEditor();
+        return;
+    }
+}
+
+/** 更多栏「附加提示词」：弹窗输入，发送时追加在人物 agent 之后（≤400 字） */
+function openExtraPromptEditor() {
+    const entry = currentEntry();
+    if (!entry) return;
+    const cur = normalizeExtraPrompt(entry.extraPrompt || '');
+    const html = `<div>
+        <textarea class="modal-input" id="extra-prompt-input" maxlength="${EXTRA_PROMPT_MAX}" rows="5"
+            style="width:100%;min-height:110px;resize:vertical;line-height:1.6;font-size:13px;box-sizing:border-box;"
+            placeholder="${escapeHtml(T('extraPromptPlaceholder', null, '例如：回答更简短一点，多关心我的心情，不要长篇大论…'))}">${escapeHtml(cur)}</textarea>
+        <div class="setting-hint" style="margin-top:6px;display:flex;justify-content:space-between;gap:10px;">
+            <span>${escapeHtml(T('extraPromptHint', null, '发送时追加在角色设定之后，最多 400 字；仅对当前会话生效。'))}</span>
+            <span id="extra-prompt-count">${Array.from(cur).length}/${EXTRA_PROMPT_MAX}</span>
+        </div>
+    </div>`;
+    showModal(T('extraPromptTitle', null, '附加提示词'), html, [
+        { text: T('manageCancel', null, '取消'), class: 'cancel', onClick: closeModal },
+        {
+            text: T('extraPromptClear', null, '清空'), class: 'danger',
+            onClick: () => {
+                entry.extraPrompt = '';
+                saveMyStudents();
+                updateExtraPromptTile();
+                closeModal();
+                showToast(T('extraPromptCleared', null, '附加提示词已清空'));
+            }
+        },
+        {
+            text: T('manageSave', null, '保存'), class: 'confirm',
+            onClick: () => {
+                const ta = document.getElementById('extra-prompt-input');
+                entry.extraPrompt = normalizeExtraPrompt(ta ? ta.value : '');
+                saveMyStudents();
+                updateExtraPromptTile();
+                closeModal();
+                showToast(entry.extraPrompt
+                    ? T('extraPromptSaved', null, '附加提示词已保存')
+                    : T('extraPromptCleared', null, '附加提示词已清空'));
+            }
+        }
+    ]);
+    const ta = document.getElementById('extra-prompt-input');
+    if (ta) {
+        ta.addEventListener('input', () => {
+            let arr = Array.from(ta.value);
+            if (arr.length > EXTRA_PROMPT_MAX) {
+                arr = arr.slice(0, EXTRA_PROMPT_MAX);
+                ta.value = arr.join('');
+            }
+            const c = document.getElementById('extra-prompt-count');
+            if (c) c.textContent = arr.length + '/' + EXTRA_PROMPT_MAX;
+        });
+        setTimeout(() => { try { ta.focus(); } catch (e) { /* ignore */ } }, 60);
+    }
+}
+
+/** 更多栏「附加提示词」磁贴：已设置时显示小圆点 */
+function updateExtraPromptTile() {
+    const tile = document.querySelector('.more-tile[data-action="extra"]');
+    if (!tile) return;
+    const entry = currentEntry();
+    const val = entry ? normalizeExtraPrompt(entry.extraPrompt || '') : '';
+    tile.classList.toggle('has-extra', !!val);
+    tile.title = val
+        ? T('extraPromptSetTip', { text: val }, '附加提示词：{text}')
+        : T('moreExtraPrompt', null, '附加提示词');
 }
 
 const EMOJI_COUNT = 183;
@@ -4264,6 +4647,7 @@ function sendEmoji(index) {
     chatBoxes().push(box);
     saveChats();
     renderChat();
+    if (aiShouldReply()) triggerAIReply();
 }
 
 function compressImage(dataUrl, maxSide, quality) {
@@ -4310,6 +4694,7 @@ function onLocalImage(event) {
             saveChats();
             renderChat();
             closeMorePanel();
+            if (aiShouldReply()) triggerAIReply();
         }).catch(err => {
             console.error('图片处理失败：', err);
             showToast(T('localImageFail', null, '图片处理失败'));
@@ -4320,6 +4705,10 @@ function onLocalImage(event) {
 }
 
 function openReplyEditor(boxId, itemId) {
+    if (isCurrentAIChatActive()) {
+        showToast(T('aiChatNoStoryReply', null, 'AI 聊天中不允许发送好感故事、回复框'));
+        return;
+    }
     const editing = !!(boxId && itemId);
     let box = null, item = null;
     if (editing) {
@@ -4417,6 +4806,10 @@ function openReplyEditor(boxId, itemId) {
 // 好感故事框：标题与按钮文案固定，不允许编辑；直接发送
 function sendStoryItem() {
     if (!currentStudentId) return;
+    if (isCurrentAIChatActive()) {
+        showToast(T('aiChatNoStoryReply', null, 'AI 聊天中不允许发送好感故事、回复框'));
+        return;
+    }
     if (currentRole !== 'sensei') {
         showToast(T('onlySenseiStory', null, '「好感故事框」只有老师可以发送'));
         return;
@@ -4485,6 +4878,8 @@ function openNarrationEditor(type, boxId, itemId) {
                     renderChat();
                     closeModal();
                     closeMorePanel();
+                    // AI 聊天中：旁白作为剧情上下文，发送后同样触发 AI 回应
+                    if (aiShouldReply()) triggerAIReply();
                 }
             }
         }
@@ -4548,6 +4943,18 @@ function galleryForStudentForm(stu) {
             .filter(g => g.images.length);
     }
     return filtered.length ? filtered : all;
+}
+
+/** 当前形态的差分扁平列表（供 AI 选择）：[{group, indexInGroup, src}] */
+function diffOptionsForStudent(stu) {
+    const groups = galleryForStudentForm(stu || currentStudent());
+    const out = [];
+    (Array.isArray(groups) ? groups : []).forEach(g => {
+        (Array.isArray(g && g.images) ? g.images : []).forEach((src, i) => {
+            if (src) out.push({ group: String((g && g.title) || ''), indexInGroup: i, src: String(src) });
+        });
+    });
+    return out;
 }
 
 function openDiffPicker() {
@@ -4648,11 +5055,85 @@ function chooseReplyOption(btn) {
     showToast(T('replyPlayOnly', null, '回复框只能在播放模式中选择'));
 }
 
+/**
+ * AI 聊天里的「一组对话」：一段连续的老师消息 + 紧随其后的连续学生消息。
+ * 长按其中任意一条，都删除同一组，避免只删一侧造成聊天记录断裂。
+ */
+function getAIPairRange(boxId) {
+    const boxes = chatBoxes();
+    const idx = boxes.findIndex(b => b.id === boxId);
+    if (idx < 0) return null;
+    let start = idx;
+    let end = idx;
+    if (boxes[idx].role === 'sensei') {
+        while (start > 0 && boxes[start - 1].role === 'sensei') start--;
+        while (end + 1 < boxes.length && boxes[end + 1].role === 'sensei') end++;
+        if (end + 1 < boxes.length && boxes[end + 1].role === 'student') {
+            end++;
+            while (end + 1 < boxes.length && boxes[end + 1].role === 'student') end++;
+        }
+    } else {
+        while (start > 0 && boxes[start - 1].role === 'student') start--;
+        while (end + 1 < boxes.length && boxes[end + 1].role === 'student') end++;
+        if (start > 0 && boxes[start - 1].role === 'sensei') {
+            start--;
+            while (start > 0 && boxes[start - 1].role === 'sensei') start--;
+        }
+    }
+    return { start: start, end: end, boxes: boxes.slice(start, end + 1) };
+}
+
+function openAIPairDeleteModal(boxId) {
+    if (document.getElementById('ai-typing-box')) {
+        showToast(T('aiPairDeleteBusy', null, '对方正在输入，请稍后再删除'));
+        return;
+    }
+    const range = getAIPairRange(boxId);
+    if (!range || !range.boxes.length) return;
+    const list = range.boxes;
+    const senseiMsgs = list.filter(b => b.role === 'sensei').reduce((n, b) => n + (b.items || []).length, 0);
+    const studentMsgs = list.filter(b => b.role === 'student').reduce((n, b) => n + (b.items || []).length, 0);
+    const totalMsgs = senseiMsgs + studentMsgs;
+    const body = `<div style="font-size:13px;color:#666;line-height:1.8;text-align:center;">
+        ${escapeHtml(T('aiPairDeleteHint', null, 'AI 聊天中不允许修改聊天内容，只能成对删除。'))}<br>
+        ${escapeHtml(T('aiPairDeleteBody', { boxes: list.length, sensei: senseiMsgs, student: studentMsgs, items: totalMsgs },
+            '将删除这一组对话：老师 {sensei} 条、学生 {student} 条，共 {items} 条内容。'))}
+    </div>`;
+    showModal(T('aiPairDeleteTitle', null, '成对删除聊天内容'), body, [
+        { text: T('manageCancel', null, '取消'), class: 'cancel', onClick: closeModal },
+        {
+            text: T('aiPairDeleteBtn', null, '成对删除'), class: 'danger',
+            onClick: () => {
+                closeModal();
+                const nowRange = getAIPairRange(boxId);
+                if (!nowRange || !nowRange.boxes.length) return;
+                const ids = new Set(nowRange.boxes.map(b => b.id));
+                const arr = chatBoxes();
+                for (let i = arr.length - 1; i >= 0; i--) {
+                    if (ids.has(arr[i].id)) arr.splice(i, 1);
+                }
+                // 这一组里可能正好有等待回复的消息：取消等待 / 清掉待跟踪项
+                if (window.MomoAI && typeof window.MomoAI.cancelPendingForChat === 'function') {
+                    window.MomoAI.cancelPendingForChat(currentStudentId);
+                }
+                saveChats();
+                renderChat();
+                showToast(T('aiPairDeleted', { n: nowRange.boxes.length }, '已成对删除这一组对话'));
+            }
+        }
+    ]);
+}
+
 function openBoxEditor(boxId) {
     if (!currentStudentId || playback) return;
     // 播放模式不允许修改聊天内容（需求 6）
     if (isPlayChat(currentStudentId)) {
         showToast(T('playModeNoEdit', null, '播放模式不允许修改聊天内容'));
+        return;
+    }
+    // AI 聊天：不允许编辑 / 移动 / 拆分 / 更换发送者；只能成对删除
+    if (isCurrentAIChatActive()) {
+        openAIPairDeleteModal(boxId);
         return;
     }
     const boxes = chatBoxes();
@@ -4840,6 +5321,10 @@ function openBoxEditor(boxId) {
 }
 
 function openTextItemEditor(boxId, itemId) {
+    if (isCurrentAIChatActive()) {
+        showToast(T('aiChatNoManualCard', null, 'AI 聊天中不允许手动添加或修改聊天内容'));
+        return;
+    }
     const box = findBox(boxId);
     const item = box ? findItem(box, itemId) : null;
     if (!box || !item) return;
@@ -4867,6 +5352,10 @@ function openTextItemEditor(boxId, itemId) {
 }
 
 function openAppendEditor(boxId) {
+    if (isCurrentAIChatActive()) {
+        showToast(T('aiChatNoManualCard', null, 'AI 聊天中不允许手动添加或修改聊天内容'));
+        return;
+    }
     const box = findBox(boxId);
     if (!box) return;
     const lastItem = boxLastItem(box);
@@ -5169,7 +5658,8 @@ function playbackAppendItem(box, item, skipScroll) {
     const boxEl = ensurePlaybackBox(box);
     const itemsEl = boxEl.querySelector('.box-items');
     const wrap = document.createElement('div');
-    wrap.innerHTML = `<div class="msg-item" data-item-id="${escapeHtml(item.id)}">${itemHtml(item)}</div>`;
+    const aiChatOn = !!(currentEntry() && currentEntry().ai);
+    wrap.innerHTML = `<div class="msg-item" data-item-id="${escapeHtml(item.id)}">${itemHtml(item, aiChatOn)}</div>`;
     itemsEl.appendChild(wrap.firstElementChild);
     if (!skipScroll) scrollChatToBottom(document.getElementById('chat-content'));
 }
@@ -5299,7 +5789,8 @@ function resolvePlaybackReply(boxId, itemId, optionIndex) {
     const itemEls = container.querySelectorAll('.msg-item[data-item-id]');
     for (let i = 0; i < itemEls.length; i++) {
         if (itemEls[i].dataset.itemId === itemId) {
-            itemEls[i].innerHTML = itemHtml(pItem);
+            const aiChatOn = !!(currentEntry() && currentEntry().ai);
+            itemEls[i].innerHTML = itemHtml(pItem, aiChatOn);
             break;
         }
     }
@@ -5391,26 +5882,40 @@ function screenshotFilename() {
 function prepareBoxesForScreenshot(boxes) {
     const stu = currentStudent();
     const name = stu ? stu.displayName : '';
-    return copyBoxes(boxes).map(b => ({
-        id: b.id,
-        role: b.role,
-        time: b.time,
-        items: b.items.map(it => {
-            if (it.type === 'story') {
-                return Object.assign({}, it, {
-                    title: T('storyTitle', null, '好感故事'),
-                    text: T('storyDefaultBtn', { name: name }, '进入{name}的好感故事')
-                });
-            }
-            if (it.type === 'reply') {
-                return Object.assign({}, it, {
-                    title: T('replyTitle', null, '回复'),
-                    options: getReplyOptions(it)
-                });
-            }
-            return it;
-        })
-    }));
+    return copyBoxes(boxes).map(b => {
+        // 群聊截图：每条学生消息按自己的发言人（sid）显示名字与头像；单聊沿用会话绑定学生
+        const isSensei = b.role === 'sensei';
+        let speaker = null;
+        if (!isSensei) {
+            if (b.sid) speaker = libraryById[Number(b.sid)] || null;
+            if (!speaker) speaker = stu || null;
+        }
+        const speakerName = speaker ? (speaker.displayName || '') : '';
+        const speakerAvatar = speaker ? (speaker.avatar || fallbackAvatar(speaker.displayName)) : '';
+        return {
+            id: b.id,
+            role: b.role,
+            time: b.time,
+            sid: b.sid,
+            speakerName: speakerName,
+            speakerAvatar: speakerAvatar,
+            items: b.items.map(it => {
+                if (it.type === 'story') {
+                    return Object.assign({}, it, {
+                        title: T('storyTitle', null, '好感故事'),
+                        text: T('storyDefaultBtn', { name: name }, '进入{name}的好感故事')
+                    });
+                }
+                if (it.type === 'reply') {
+                    return Object.assign({}, it, {
+                        title: T('replyTitle', null, '回复'),
+                        options: getReplyOptions(it)
+                    });
+                }
+                return it;
+            })
+        };
+    });
 }
 
 function screenshotImageProxy() {
@@ -5443,11 +5948,13 @@ function takeScreenshot() {
     showModal(T('screenshotTitle', null, '聊天截图'),
         `<div class="screenshot-loading"><div class="spinner"></div><span>${escapeHtml(T('screenshotCreating', null, '正在生成截图…'))}</span></div>`, []);
 
+    const entry = currentEntry();
     window.ChatScreenshot.generate({
         boxes: prepareBoxesForScreenshot(boxes),
         student: { name: stu.displayName, avatar: stu.avatar || fallbackAvatar(stu.displayName) },
         width: width,
         dpr: 2,
+        aiChatOn: !!(entry && entry.ai),
         imageProxy: screenshotImageProxy(),
         texts: {
             reply: T('replyTitle', null, '回复'),
@@ -5868,12 +6375,15 @@ function loadUserData() {
                             pinned: !!x.pinned,
                             order: Number.isFinite(Number(x.order)) ? Number(x.order) : undefined,
                             mode: normalizeChatMode(x.mode),
-                            ai: !!x.ai
+                            ai: !!x.ai,
+                            extraPrompt: normalizeExtraPrompt(x.extraPrompt),
+                            aiDraft: pickString(x.aiDraft)
                         };
                         if (isGroup) {
                             out.type = 'group';
                             out.members = members;
                             out.name = pickString(x.name) || T('groupDefaultName', null, '群聊');
+                            out.groupColor = normalizeGroupColor(x.groupColor);
                             const sp = Number(x.speakerId);
                             if (members.indexOf(sp) >= 0) out.speakerId = sp;
                         }
@@ -5938,6 +6448,7 @@ function buildSingleChatExport(entry, mode, note) {
         mode: normalizeChatMode(mode),
         note: normalizeNote(note),
         ai: !!entry.ai,
+        extraPrompt: normalizeExtraPrompt(entry.extraPrompt),
         student: stu ? {
             id: stu.id,
             baseId: stu.baseId,
@@ -5950,6 +6461,7 @@ function buildSingleChatExport(entry, mode, note) {
             id: custom.id,
             name: custom.name,
             avatar: custom.avatar || '',
+            agent: normalizeCustomAgent(custom.agent),
             diffs: Array.isArray(custom.diffs) ? custom.diffs.slice() : [],
             diffRange: custom.diffRange || null
         } : null,
@@ -6052,7 +6564,14 @@ function importCustomStudentFromChatFile(raw) {
     }
     let id = nextCustomStudentId();
     while (customStudents.some(s => s.id === id)) id++;
-    const rec = { id: id, name: name, avatar: pickString(raw.avatar), diffs: diffs, diffRange: diffRange };
+    const rec = {
+        id: id,
+        name: name,
+        avatar: pickString(raw.avatar),
+        agent: normalizeCustomAgent(raw.agent != null ? raw.agent : raw.prompt),
+        diffs: diffs,
+        diffRange: diffRange
+    };
     customStudents.push(rec);
     saveCustomStudents();
     mergeCustomStudentsIntoLibrary();
@@ -6109,6 +6628,7 @@ function importSingleChatFile(parsed) {
     };
     // 单聊文件里带了 ai 标记就沿用（旧文件没有该字段 → 默认关闭）
     if (parsed.ai === true) entry.ai = true;
+    if (parsed.extraPrompt) entry.extraPrompt = normalizeExtraPrompt(parsed.extraPrompt);
     myStudents.push(entry);
     chats[chatId] = boxes;
     if (mode === 'play') {
@@ -6207,11 +6727,13 @@ function importData(event) {
                     order: Number.isFinite(Number(x.order)) ? Number(x.order) : undefined,
                     mode: normalizeChatMode(x.mode),
                     ai: !!x.ai,
+                    extraPrompt: normalizeExtraPrompt(x.extraPrompt),
                     type: x.type === 'group' && Array.isArray(x.members) ? 'group' : undefined,
                     members: x.type === 'group' && Array.isArray(x.members)
                         ? x.members.map(Number).filter((n, i, arr) => Number.isFinite(n) && n > 0 && arr.indexOf(n) === i)
                         : undefined,
                     name: x.type === 'group' ? (pickString(x.name) || T('groupDefaultName', null, '群聊')) : undefined,
+                    groupColor: x.type === 'group' ? normalizeGroupColor(x.groupColor) : undefined,
                     speakerId: x.type === 'group' && Number.isFinite(Number(x.speakerId)) ? Number(x.speakerId) : undefined
                 };
             };
@@ -6282,12 +6804,14 @@ function importData(event) {
                         pinned: !!entry.pinned,
                         order: Number.isFinite(entry.order) ? entry.order : undefined,
                         mode: normalizeChatMode(entry.mode),
-                        ai: !!entry.ai
+                        ai: !!entry.ai,
+                        extraPrompt: normalizeExtraPrompt(entry.extraPrompt)
                     };
                     if (isGroup) {
                         rec.type = 'group';
                         rec.members = entry.members;
                         rec.name = entry.name || T('groupDefaultName', null, '群聊');
+                        rec.groupColor = normalizeGroupColor(entry.groupColor);
                         const sp = Number(entry.speakerId);
                         if (entry.members.indexOf(sp) >= 0) rec.speakerId = sp;
                         if (!Number.isFinite(Number(rec.studentId)) || Number(rec.studentId) <= 0 || libraryById[Number(rec.studentId)]) {
@@ -6378,6 +6902,7 @@ const modalBodyEl = document.getElementById('modal-body');
 const modalActionsEl = document.getElementById('modal-actions');
 
 function showModal(title, bodyHtml, actions) {
+    modalEl.classList.remove('celebration-modal');
     modalTitleEl.textContent = title;
     modalBodyEl.innerHTML = bodyHtml;
     // modal-body 是常驻元素：每次打开弹窗先清掉上一次挂的点击处理器，
@@ -6484,6 +7009,7 @@ window.__mm = {
     isCurrentGroupChat: isCurrentGroupChat,
     currentSpeakerStudentId: currentSpeakerStudentId,
     galleryForStudentForm: galleryForStudentForm,
+    diffOptionsFor: diffOptionsForStudent,
     setGroupSpeaker: (sid) => {
         const entry = currentEntry();
         if (!isGroupEntry(entry)) return false;
@@ -6528,11 +7054,34 @@ function aiHistory() {
     const out = [];
     chatBoxes().slice(-60).forEach(box => {
         const name = boxSpeakerName(box);
+        const role = box.role === 'sensei' ? 'sensei' : 'student';
         (box.items || []).forEach(it => {
+            if (!it || typeof it !== 'object') return;
             if (it.type === 'text' && it.text) {
-                out.push({ role: box.role === 'sensei' ? 'sensei' : 'student', name: name, text: String(it.text) });
+                out.push({ role, name: name, text: String(it.text) });
+            } else if (it.type === 'narration1' || it.type === 'narration2') {
+                // 旁白 / 场景描写也要发给 AI，作为剧情上下文
+                const t = String(it.text == null ? '' : it.text).trim();
+                if (t) out.push({ role, name: name, text: '[旁白] ' + t });
+            } else if (it.type === 'reply') {
+                const opts = getReplyOptions(it);
+                if (opts.length) out.push({ role, name: name, text: '[回复框] ' + opts.join(' / ') });
+            } else if (it.type === 'story') {
+                out.push({ role, name: name, text: '[好感故事] ' + (it.text || storyButtonText()) });
             } else if (it.type === 'image' || it.type === 'emoji') {
-                out.push({ role: box.role === 'sensei' ? 'sensei' : 'student', name: name, text: '[图片]' });
+                // AI 自己发的表情差分：只留一个文字标记，不把图片再喂回给识图模型
+                const aiDiff = !!it.aiDiff;
+                let text = aiDiff ? '[表情差分]' : (it.type === 'emoji' ? '[表情]' : '[图片]');
+                // 只有识图接口能访问的图片地址才作为图片上下文（data URL / 公网 URL）；
+                // 本地相对路径（例如表情贴图）只留文字标记，避免让远端模型去拉 localhost。
+                let attach = '';
+                if (!aiDiff && it.type === 'image' && it.src) {
+                    let s = String(it.src).trim();
+                    if (s.startsWith('//')) s = 'https:' + s;
+                    if (/^data:image\//i.test(s) || /^https?:\/\//i.test(s)) attach = s;
+                }
+                if (!attach) out.push({ role, name: name, text: text });
+                else out.push({ role, name: name, text: text, images: [attach] });
             }
         });
     });
@@ -6545,27 +7094,53 @@ function addAIReply(opts) {
     const group = isCurrentGroupChat();
     const sid = group ? Number(opts && opts.sid) : 0;
     const text = String((opts && opts.text) || '').trim();
-    if (!text) return;
+    const diffSrc = String((opts && opts.diffSrc) || '').trim();
+    if (!text && !diffSrc) return;
     const box = emptyBox('student', sid > 0 ? sid : currentSpeakerStudentId());
-    box.items.push(newItem('text', { text: text }));
+    if (text) box.items.push(newItem('text', { text: text }));
+    if (diffSrc) {
+        const diffItem = newItem('image', { src: diffSrc });
+        diffItem.aiDiff = true;
+        box.items.push(diffItem);
+    }
     chatBoxes().push(box);
     saveChats();
     renderChat();
 }
 
 /** 回复等待期间显示「正在输入…」 */
+let aiTypingHeaderActive = false;   // 顶部名字是否正被「对方输入中...」临时占用
+
+/** 恢复聊天页顶部显示的真实会话名（AI 打字结束 / 关闭聊天时用） */
+function restoreChatHeaderName() {
+    if (!aiTypingHeaderActive) return;
+    aiTypingHeaderActive = false;
+    const header = document.getElementById('chat-header-name');
+    const stu = currentStudent();
+    if (header) header.textContent = stu ? (stu.displayName || '') : '';
+}
+
 function setAITyping(on) {
     const container = document.getElementById('chat-content');
     const existing = document.getElementById('ai-typing-box');
+    const typingLabel = T('aiTypingHeader', null, '对方输入中...');
     if (!on) {
         if (existing) existing.remove();
+        restoreChatHeaderName();
         return;
     }
     if (!container || existing) return;
     if (playback) return;
     const target = currentSpeakerStudent() || currentStudent();
-    const name = target ? target.displayName : '';
+    const displayName = target ? target.displayName : '';
+    const name = isCurrentAIChatActive() ? typingLabel : displayName;
     const avatar = target ? (target.avatar || fallbackAvatar(target.displayName)) : '';
+    // AI 聊天对方输入时：顶部名字处显示「对方输入中...」，结束后恢复
+    if (isCurrentAIChatActive()) {
+        const header = document.getElementById('chat-header-name');
+        if (header) header.textContent = typingLabel;
+        aiTypingHeaderActive = true;
+    }
     const wrap = document.createElement('div');
     wrap.innerHTML = `<div class="msg-box student typing-box" style="--typing-dur:${settings.animationTime}ms">
         <img class="box-avatar" src="${escapeHtml(avatar)}" referrerpolicy="no-referrer" alt="">
@@ -6589,12 +7164,18 @@ function addAIReplyToChat(chatId, opts) {
     const entry = myStudents.find(s => s.id === key);
     if (!entry) return false;
     const text = String((opts && opts.text) || '').trim();
-    if (!text) return false;
+    const diffSrc = String((opts && opts.diffSrc) || '').trim();
+    if (!text && !diffSrc) return false;
     if (!Array.isArray(chats[key])) chats[key] = [];
     const group = isGroupEntry(entry);
     const sid = group ? Number(opts && opts.sid) : 0;
     const box = emptyBox('student', sid > 0 ? sid : null);
-    box.items.push(newItem('text', { text: text }));
+    if (text) box.items.push(newItem('text', { text: text }));
+    if (diffSrc) {
+        const diffItem = newItem('image', { src: diffSrc });
+        diffItem.aiDiff = true;
+        box.items.push(diffItem);
+    }
     chats[key].push(box);
     saveChats();
     if (currentStudentId === key) {
@@ -6617,6 +7198,71 @@ function chatTitleOf(chatId) {
     return stu ? (stu.shortName || stu.displayName) : '';
 }
 
+/* ================= AI 待发送消息跟踪（回复异常时放回输入框） ================= */
+
+const aiPendingItems = Object.create(null);   // chatId -> [{ boxId, itemId, text }]
+
+function trackAIPendingItem(chatId, box, item) {
+    const key = String(chatId == null ? '' : chatId);
+    if (!key || !box || !item || !item.id) return;
+    if (!Array.isArray(aiPendingItems[key])) aiPendingItems[key] = [];
+    aiPendingItems[key].push({ boxId: box.id, itemId: item.id, text: String(item.text == null ? '' : item.text) });
+}
+
+function getPendingAIItemIds(chatId) {
+    const list = aiPendingItems[String(chatId == null ? '' : chatId)] || [];
+    return list.map(p => p.itemId);
+}
+
+/** AI 正常回复：只确认本轮用到的消息（请求期间新发的消息留给下一轮） */
+function acceptPendingAIItems(chatId, itemIds) {
+    const key = String(chatId == null ? '' : chatId);
+    const list = aiPendingItems[key];
+    if (!list) return;
+    const ids = new Set(Array.isArray(itemIds) ? itemIds : []);
+    const left = list.filter(p => !ids.has(p.itemId));
+    if (left.length) aiPendingItems[key] = left;
+    else delete aiPendingItems[key];
+}
+
+function clearPendingAIItemsForChat(chatId) {
+    delete aiPendingItems[String(chatId == null ? '' : chatId)];
+}
+
+/** 把该会话尚未被 AI 回复的用户消息从聊天中取出，放回输入框（或暂存为该会话草稿） */
+function restoreAIPendingToInput(chatId) {
+    const key = String(chatId == null ? '' : chatId);
+    const list = aiPendingItems[key] || [];
+    delete aiPendingItems[key];
+    if (!list.length) return { text: '', count: 0 };
+    const ids = new Set(list.map(p => p.itemId));
+    const boxes = Array.isArray(chats[key]) ? chats[key] : [];
+    boxes.forEach(b => {
+        if (b && Array.isArray(b.items)) b.items = b.items.filter(it => !ids.has(it.id));
+    });
+    const kept = boxes.filter(b => b && Array.isArray(b.items) && b.items.length);
+    if (kept.length) chats[key] = kept;
+    else delete chats[key];
+    saveChats();
+    const text = list.map(p => p.text).filter(Boolean).join('\n');
+    const entry = findChatEntry(key);
+    if (currentStudentId === key) {
+        const input = document.getElementById('chat-input');
+        if (input) {
+            const cur = String(input.value || '');
+            input.value = cur ? (text + '\n' + cur) : text;
+            input.style.height = 'auto';
+            input.style.height = Math.min(input.scrollHeight, 100) + 'px';
+            if (!playback) { try { input.focus(); } catch (e) { /* ignore */ } }
+        }
+        renderChat();
+    } else if (entry) {
+        entry.aiDraft = entry.aiDraft ? (text + '\n' + entry.aiDraft) : text;
+        saveMyStudents();
+    }
+    return { text: text, count: list.length };
+}
+
 const AIAdapter = {
     getEntry: () => currentEntry(),
     getChatId: () => currentStudentId,
@@ -6628,6 +7274,10 @@ const AIAdapter = {
     addReply: opts => addAIReply(opts),
     addReplyToChat: (chatId, opts) => addAIReplyToChat(chatId, opts),
     getChatTitle: chatId => chatTitleOf(chatId),
+    getPendingAIItems: chatId => getPendingAIItemIds(chatId),
+    acceptPendingAIItems: (chatId, itemIds) => acceptPendingAIItems(chatId, itemIds),
+    clearPendingAIItems: chatId => clearPendingAIItemsForChat(chatId),
+    restoreAIPending: chatId => restoreAIPendingToInput(chatId),
     setTyping: on => setAITyping(on),
     toast: msg => showToast(msg),
     t: (k, v, f) => T(k, v, f),
@@ -6654,6 +7304,108 @@ function triggerAIReply() {
     } catch (e) {
         console.error('AI 回复失败：', e);
     }
+}
+
+/* ================= 节日 / 生日庆祝弹窗 ================= */
+
+const CELEBRATION_SEEN_KEY = 'momotalk_celebrations_v1';
+// 暂时：每次打开应用都展示节日 / 生日祝福（不再按天只弹一次）
+const CELEBRATION_ALWAYS_SHOW = false;
+let celebrationsShownThisOpen = false;
+
+function readCelebrationStore() {
+    try { return JSON.parse(localStorage.getItem(CELEBRATION_SEEN_KEY) || 'null'); }
+    catch (e) { return null; }
+}
+
+function showCelebrationsIfNeeded() {
+    if (!window.MomoCelebrations || typeof window.MomoCelebrations.getTodayCelebrations !== 'function') return;
+    const now = new Date();
+    const credits = (CONFIG.about && Array.isArray(CONFIG.about.credits)) ? CONFIG.about.credits : [];
+    let data = null;
+    try {
+        data = window.MomoCelebrations.getTodayCelebrations(now, credits);
+    } catch (e) {
+        console.error('生成节日/生日庆祝失败：', e);
+        return;
+    }
+    if (!data) return;
+    const events = [];
+    if (data.holiday) {
+        const h = data.holiday;
+        const holidayName = String(h.name || '').trim();
+        // 「xx节快乐」：名称已以「节」结尾时不重复加（如 春节 → 春节快乐，元旦 → 元旦节快乐）
+        const holidayLabel = /节$/.test(holidayName) ? holidayName : (holidayName + '节');
+        events.push({
+            id: 'holiday:' + h.name,
+            title: h.name,
+            html: `<div class="celebration-body">
+                <div class="celebration-greeting">老师！${escapeHtml(holidayLabel)}快乐！</div>
+                <div class="celebration-ornament" aria-hidden="true">✦ ✦ ✦</div>
+                <div class="celebration-blessing">“${escapeHtml(h.blessing)}”</div>
+            </div>`
+        });
+    }
+    (data.birthdays || []).forEach(b => {
+        const ageText = Number(b.age) > 0 ? (Number(b.age) + '岁 ') : '';
+        events.push({
+            id: 'birthday:' + b.name,
+            title: T('birthdayTitle', null, '生日快乐'),
+            html: `<div class="celebration-body">
+                <div class="celebration-birthday-text">祝<span class="celebration-name">${escapeHtml(b.name)}</span> ${escapeHtml(ageText)}生日快乐！</div>
+                <div class="celebration-ornament" aria-hidden="true">✦ ✦ ✦</div>
+                <div class="celebration-blessing">“${escapeHtml(b.blessing)}”</div>
+            </div>`
+        });
+    });
+    if (!events.length) return;
+
+    const dateKey = window.MomoCelebrations.dateKey(now);
+    let store = null;
+    let saveStore = null;
+    let todo;
+    if (CELEBRATION_ALWAYS_SHOW) {
+        if (celebrationsShownThisOpen) return;
+        celebrationsShownThisOpen = true;
+        todo = events.slice();
+    } else {
+        store = readCelebrationStore();
+        if (!store || store.date !== dateKey || !Array.isArray(store.shown)) {
+            store = { date: dateKey, shown: [] };
+        }
+        todo = events.filter(ev => store.shown.indexOf(ev.id) < 0);
+        if (!todo.length) return;
+        saveStore = () => {
+            try { localStorage.setItem(CELEBRATION_SEEN_KEY, JSON.stringify(store)); }
+            catch (e) { /* ignore */ }
+        };
+    }
+    const next = () => {
+        if (!todo.length) return;
+        const overlay = document.getElementById('modal-overlay');
+        if (overlay && overlay.classList.contains('active')) { setTimeout(next, 600); return; }
+        const ev = todo.shift();
+        if (!CELEBRATION_ALWAYS_SHOW) {
+            store.shown.push(ev.id);
+            saveStore();
+        }
+        showModal(ev.title, ev.html, [{
+            text: T('notReadyOk', null, '知道了'), class: 'confirm',
+            onClick: () => { closeModal(); setTimeout(next, 180); }
+        }]);
+        modalEl.classList.add('celebration-modal');
+    };
+    setTimeout(next, 450);
+}
+
+function initCelebrations() {
+    if (!window.MomoCelebrations || typeof window.MomoCelebrations.loadHolidays !== 'function') {
+        setTimeout(showCelebrationsIfNeeded, 400);
+        return;
+    }
+    window.MomoCelebrations.loadHolidays('./resources/datas/holidays.json').then(() => {
+        setTimeout(showCelebrationsIfNeeded, 350);
+    });
 }
 
 (async function boot() {
@@ -6683,6 +7435,7 @@ function triggerAIReply() {
     loadLibrary();
     initAIIntegration();
     initPullRefresh();
+    initCelebrations();
 })();
 </script>
 </body>
